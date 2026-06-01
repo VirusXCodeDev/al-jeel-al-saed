@@ -1,0 +1,21 @@
+{
+  "@@locale": "en",
+  "app_name": "Al Jeel Al Sa'ed",
+  "app_tagline": "Learn, Compete, Excel",
+  "skip": "Skip",
+  "next": "Next",
+  "get_started": "Get Started",
+  "onboarding_title_1": "Learn Your Way",
+  "onboarding_subtitle_1": "Choose from hundreds of educational courses designed just for you",
+  "onboarding_title_2": "Expert Teachers",
+  "onboarding_subtitle_2": "Top teachers in all subjects, right at your fingertips",
+  "onboarding_title_3": "Mental Math Competitions",
+  "onboarding_subtitle_3": "Sharpen your mind and compete in global competitions from your phone",
+  "sign_in": "Sign In",
+  "sign_up": "Sign Up",
+  "email_hint": "Email",
+  "password_hint": "Password",
+  "forgot_password": "Forgot Password?",
+  "no_account": "Don't have an account? ",
+  "have_account": "Already have an account? "
+}
