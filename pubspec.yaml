@@ -75,6 +75,11 @@ dependencies:
   timeago: ^3.7.0
   # Force update
   upgrader: ^11.4.0
+  # Biometric authentication
+  local_auth: ^2.3.0
+  # Local database for biometric accounts
+  sqflite: ^2.4.1
+  path: ^1.9.0
 
 dev_dependencies:
   flutter_test:
@@ -90,6 +95,7 @@ flutter:
     - assets/animations/
     - assets/images/png/
     - assets/images/svg/
+    - assets/images/svg/bottom_nav/
 
   fonts:
     - family: Montserrat

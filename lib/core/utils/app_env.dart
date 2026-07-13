@@ -7,9 +7,9 @@ class AppEnvironment {
   static String get baseUrl {
     switch (current) {
       case AppEnv.dev:
-        return 'https://next-server.zeinakhazina.com';
+        return 'https://api.smartskoolapp.online';
       case AppEnv.production:
-        return 'https://api.zenakhazena.com';
+        return 'https://api.smartskoolapp.online';
     }
   }
 

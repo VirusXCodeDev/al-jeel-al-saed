@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:app/core/routes/app_routes.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
@@ -25,13 +26,12 @@ class _AccountTypeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = S.of(context);
     final cubit = context.read<AccountTypeCubit>();
 
     final roles = [
-      (AccountType.teacher, 'مدرس', 'إدارة فصولك بسهولة', AppImages.teacherCharacter),
-      (AccountType.student, 'طالب', 'رحلة تعلم ذكية', AppImages.studentCharacter),
-      (AccountType.driver, 'سائق', 'توصيل آمن للطلاب', AppImages.driverCharacter),
-      (AccountType.parent, 'ولي أمر', 'تابع تقدم أبنائك', AppImages.parentCharacter),
+      (AccountType.driver, l.account_type_driver, l.account_type_driver_subtitle, AppImages.driverCharacter),
+      (AccountType.student, l.account_type_student, l.account_type_student_subtitle, AppImages.studentCharacter),
     ];
 
     return Scaffold(
@@ -58,10 +58,10 @@ class _AccountTypeView extends StatelessWidget {
               const SizedBox(height: 8),
               AnimatedEntrance(
                 delay: const Duration(milliseconds: 100),
-                child: const Center(
+                child: Center(
                   child: Text(
-                    'اختر نوع حسابك',
-                    style: TextStyle(
+                    l.account_type_title,
+                    style: const TextStyle(
                       fontFamily: AppConstants.fontFamily,
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
@@ -107,12 +107,12 @@ class _AccountTypeView extends StatelessWidget {
                       onPressed: selected == null
                           ? null
                           : () => context.push(
-                                AppRoutes.authMethod,
+                                AppRoutes.signup,
                                 extra: cubit.toApiValue(),
                               ),
-                      child: const Text(
-                        'التالي',
-                        style: TextStyle(
+                      child: Text(
+                        l.next,
+                        style: const TextStyle(
                           fontFamily: AppConstants.fontFamily,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -158,8 +158,8 @@ class _RoleCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: isSelected
-                ? AppColors.primary.withOpacity(0.15)
-                : Colors.black.withOpacity(0.06),
+                ? AppColors.primary.withValues(alpha: 0.15)
+                : Colors.black.withValues(alpha: 0.06),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -176,7 +176,11 @@ class _RoleCard extends StatelessWidget {
                   child: Container(
                     width: double.infinity,
                     color: const Color(0xFFEEF0FF),
-                    child: Image.asset(imagePath, fit: BoxFit.cover),
+                    child: Image.asset(
+                      imagePath,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter,
+                    ),
                   ),
                 ),
                 Expanded(
@@ -234,7 +238,7 @@ class _RoleCard extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
+                      color: Colors.black.withValues(alpha: 0.08),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),

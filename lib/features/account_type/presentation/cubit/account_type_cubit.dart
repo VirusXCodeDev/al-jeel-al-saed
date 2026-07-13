@@ -9,8 +9,8 @@ class AccountTypeCubit extends Cubit<AccountType?> {
 
   String toApiValue() {
     switch (state) {
-      case AccountType.teacher:
-        return 'TEACHER';
+      case AccountType.driver:
+        return 'DRIVER';
       case AccountType.student:
         return 'STUDENT';
       default:

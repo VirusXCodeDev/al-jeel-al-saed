@@ -17,6 +17,8 @@ class CacheHelper {
   static const String appThemeKey = 'app_theme';
   static const String notificationEnabledKey = 'notification_enabled';
   static const String hasSeenNotificationPermissionKey = 'has_seen_notification_permission';
+  static const String biometricEnabledKey = 'biometric_enabled';
+  static const String biometricAskedKey = 'biometric_asked';
 
   static Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -106,6 +108,23 @@ class CacheHelper {
 
   static bool hasSeenNotificationPermission() {
     return _prefs.getBool(hasSeenNotificationPermissionKey) ?? false;
+  }
+
+  // Biometric
+  static Future<void> setBiometricEnabled(bool value) async {
+    await _prefs.setBool(biometricEnabledKey, value);
+  }
+
+  static bool isBiometricEnabled() {
+    return _prefs.getBool(biometricEnabledKey) ?? false;
+  }
+
+  static Future<void> setBiometricAsked(bool value) async {
+    await _prefs.setBool(biometricAskedKey, value);
+  }
+
+  static bool wasBiometricAsked() {
+    return _prefs.getBool(biometricAskedKey) ?? false;
   }
 
   // Basic Getters

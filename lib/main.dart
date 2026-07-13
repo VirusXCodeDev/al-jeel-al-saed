@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'core/cubits/localization/localization_cubit.dart';
 import 'core/helpers/initializer.dart';
 import 'core/localizations/generated/l10n.dart';
@@ -21,26 +22,31 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => LocalizationCubit(LocalizationService()),
-      child: BlocBuilder<LocalizationCubit, Locale>(
-        builder: (context, locale) {
-          return MaterialApp.router(
-            title: 'الجيل الصاعد',
-            debugShowCheckedModeBanner: false,
-            theme: LightTheme.theme,
-            themeMode: ThemeMode.light,
-            routerConfig: router,
-            locale: locale,
-            supportedLocales: S.delegate.supportedLocales,
-            localizationsDelegates: const [
-              S.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-            ],
-          );
-        },
+    return ScreenUtilInit(
+      designSize: const Size(390, 844),
+      minTextAdapt: true,
+      splitScreenMode: false,
+      child: BlocProvider(
+        create: (_) => LocalizationCubit(LocalizationService()),
+        child: BlocBuilder<LocalizationCubit, Locale>(
+          builder: (context, locale) {
+            return MaterialApp.router(
+              title: 'الجيل الصاعد',
+              debugShowCheckedModeBanner: false,
+              theme: LightTheme.theme,
+              themeMode: ThemeMode.light,
+              routerConfig: router,
+              locale: locale,
+              supportedLocales: S.delegate.supportedLocales,
+              localizationsDelegates: const [
+                S.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+            );
+          },
+        ),
       ),
     );
   }

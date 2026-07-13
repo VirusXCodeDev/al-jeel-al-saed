@@ -7,4 +7,11 @@ class AppImages {
   static const String studentCharacter = 'assets/images/png/student_character.png';
   static const String driverCharacter = 'assets/images/png/driver_character.png';
   static const String parentCharacter = 'assets/images/png/father_character.png';
+  static const String emptyCourse = 'assets/images/png/empty_course_page.png';
+
+  // Bottom nav SVG icons
+  static const String navHome     = 'assets/images/svg/bottom_nav/HouseLine.svg';
+  static const String navCourses  = 'assets/images/svg/bottom_nav/BookBookmark.svg';
+  static const String navExplore  = 'assets/images/svg/bottom_nav/Compass.svg';
+  static const String navProfile  = 'assets/images/svg/bottom_nav/User.svg';
 }

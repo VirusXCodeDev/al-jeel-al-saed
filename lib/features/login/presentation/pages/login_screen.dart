@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:app/core/api/api_error.dart';
 import 'package:app/core/api/api_service.dart';
+import 'package:app/core/database/accounts_database.dart';
+import 'package:app/core/helpers/cache_helper.dart';
 import 'package:app/core/routes/app_routes.dart';
+import 'package:app/core/services/biometric_service.dart';
+import 'package:app/core/services/secure_storage_service.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
+import 'package:app/core/widgets/account_picker_sheet.dart';
 import 'package:app/core/widgets/animated_entrance.dart';
 import 'package:app/core/widgets/auth_logo_header.dart';
 import 'package:app/core/widgets/auth_text_field.dart';
@@ -12,6 +18,7 @@ import 'package:app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:app/features/auth/data/repositories/auth_repository_impl.dart';
 import '../cubit/login_cubit.dart';
 import '../cubit/login_state.dart';
+import 'package:app/core/localizations/generated/l10n.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -38,6 +45,90 @@ class _LoginViewState extends State<_LoginView> {
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  IconData? _biometricIcon;
+
+  @override
+  void initState() {
+    super.initState();
+    _initBiometric();
+  }
+
+  Future<void> _initBiometric() async {
+    final icon = await BiometricService.biometricButtonIcon();
+    if (mounted) setState(() => _biometricIcon = icon);
+  }
+
+  Future<void> _loginWithBiometric() async {
+    final biometricPrompt = S.of(context).login_biometric_prompt;
+    final biometricReLink = S.of(context).login_biometric_re_link;
+    final accounts = await AccountsDatabase.getAccounts();
+    if (!mounted) return;
+
+    if (accounts.isEmpty) {
+      // Biometric is enabled but no saved accounts — DB was wiped (schema upgrade).
+      // Reset state so the button disappears and the user re-enables after logging in normally.
+      await BiometricService.setEnabled(false);
+      if (!mounted) return;
+      setState(() => _biometricIcon = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(biometricPrompt)),
+      );
+      return;
+    }
+
+    SavedAccount? selected;
+    if (accounts.length == 1) {
+      selected = accounts.first;
+    } else {
+      selected = await showModalBottomSheet<SavedAccount>(
+        context: context,
+        backgroundColor: AppColors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (_) => AccountPickerSheet(accounts: accounts),
+      );
+    }
+    if (!mounted || selected == null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await BiometricService.authenticate(
+      onError: (msg) => messenger.showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: AppColors.error),
+      ),
+    );
+    if (!mounted || !ok) return;
+
+    final password =
+        await SecureStorageService.getBiometricPassword(selected.email);
+    if (!mounted) return;
+    if (password == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(biometricReLink)),
+      );
+      return;
+    }
+
+    try {
+      await AuthRepositoryImpl(AuthRemoteDatasource(ApiService())).login(
+        email: selected.email,
+        password: password,
+      );
+      await AccountsDatabase.saveAccount(
+        selected.copyWith(lastUsedAt: DateTime.now().millisecondsSinceEpoch),
+      );
+      if (mounted) context.go(AppRoutes.home);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(ApiError.messageFrom(e)),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -48,9 +139,38 @@ class _LoginViewState extends State<_LoginView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = S.of(context);
     return BlocListener<LoginCubit, LoginState>(
-      listener: (context, state) {
-        if (state is LoginSuccess) context.go(AppRoutes.home);
+      listener: (context, state) async {
+        if (state is LoginSuccess) {
+          final available = await BiometricService.isAvailable();
+          if (!context.mounted) return;
+          final email = _emailCtrl.text.trim();
+          final password = _passCtrl.text;
+          if (available && BiometricService.isEnabled()) {
+            // Biometric already enabled — refresh the saved account and password
+            // so the biometric button always has up-to-date credentials in DB.
+            final userData = CacheHelper.getUserData();
+            await SecureStorageService.saveBiometricPassword(email, password);
+            await AccountsDatabase.saveAccount(SavedAccount(
+              email: email,
+              name: userData?['name'] as String?,
+              avatarUrl: userData?['image'] as String?,
+              role: userData?['role'] as String?,
+              lastUsedAt: DateTime.now().millisecondsSinceEpoch,
+            ));
+            if (!context.mounted) return;
+            context.go(AppRoutes.home);
+          } else if (available && !BiometricService.isEnabled()) {
+            // Navigate to home first; home screen will show the setup dialog
+            // after it finishes loading so the user sees the app before the prompt.
+            await SecureStorageService.savePendingBiometricPassword(password);
+            if (!context.mounted) return;
+            context.go(AppRoutes.home);
+          } else {
+            context.go(AppRoutes.home);
+          }
+        }
         if (state is LoginFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -72,19 +192,34 @@ class _LoginViewState extends State<_LoginView> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 16),
+                  AnimatedEntrance(
+                    child: Align(
+                      alignment: AlignmentDirectional.topEnd,
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: AppColors.textColor,
+                        ),
+                        onPressed: () => context.canPop()
+                            ? context.pop()
+                            : context.go(AppRoutes.authEntry),
+                      ),
+                    ),
+                  ),
                   const AnimatedEntrance(
+                    delay: Duration(milliseconds: 50),
                     child: AuthLogoHeader(size: 130),
                   ),
                   const SizedBox(height: 32),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 100),
-                    child: const Column(
+                    child: Column(
                       children: [
                         Center(
                           child: Text(
-                            'مرحباً بعودتك',
-                            style: TextStyle(
+                            l.login_welcome_back,
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
@@ -92,11 +227,11 @@ class _LoginViewState extends State<_LoginView> {
                             ),
                           ),
                         ),
-                        SizedBox(height: 8),
+                        const SizedBox(height: 8),
                         Center(
                           child: Text(
-                            'سجل الدخول للمتابعة',
-                            style: TextStyle(
+                            l.login_subtitle,
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 14,
                               color: AppColors.descriptionColor,
@@ -110,24 +245,24 @@ class _LoginViewState extends State<_LoginView> {
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 200),
                     child: AuthTextField(
-                      label: 'البريد الإلكتروني',
-                      hint: 'Examble@gmail.com',
+                      label: l.email_hint,
+                      hint: l.login_email_hint,
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
                       validator: (v) =>
-                          (v == null || v.isEmpty) ? 'مطلوب' : null,
+                          (v == null || v.isEmpty) ? l.common_required : null,
                     ),
                   ),
                   const SizedBox(height: 16),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 270),
                     child: AuthTextField(
-                      label: 'كلمة المرور',
-                      hint: '••••••••',
+                      label: l.password_hint,
+                      hint: l.login_password_placeholder,
                       controller: _passCtrl,
                       isPassword: true,
                       validator: (v) =>
-                          (v == null || v.isEmpty) ? 'مطلوب' : null,
+                          (v == null || v.isEmpty) ? l.common_required : null,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -138,9 +273,9 @@ class _LoginViewState extends State<_LoginView> {
                       child: TextButton(
                         onPressed: () =>
                             context.push(AppRoutes.forgotPassword),
-                        child: const Text(
-                          'نسيت كلمة المرور؟',
-                          style: TextStyle(
+                        child: Text(
+                          l.forgot_password,
+                          style: const TextStyle(
                             fontFamily: AppConstants.fontFamily,
                             fontSize: 13,
                             color: AppColors.primary,
@@ -155,34 +290,52 @@ class _LoginViewState extends State<_LoginView> {
                     delay: const Duration(milliseconds: 360),
                     child: BlocBuilder<LoginCubit, LoginState>(
                       builder: (context, state) {
-                        return ElevatedButton(
-                          onPressed: state is LoginLoading
-                              ? null
-                              : () {
-                                  if (_formKey.currentState!.validate()) {
-                                    context.read<LoginCubit>().login(
-                                          email: _emailCtrl.text.trim(),
-                                          password: _passCtrl.text,
-                                        );
-                                  }
-                                },
-                          child: state is LoginLoading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    color: AppColors.white,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text(
-                                  'تسجيل الدخول',
-                                  style: TextStyle(
-                                    fontFamily: AppConstants.fontFamily,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                        return Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: state is LoginLoading
+                                    ? null
+                                    : () {
+                                        if (_formKey.currentState!.validate()) {
+                                          context.read<LoginCubit>().login(
+                                                email: _emailCtrl.text.trim(),
+                                                password: _passCtrl.text,
+                                              );
+                                        }
+                                      },
+                                child: state is LoginLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          color: AppColors.white,
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Text(
+                                        l.sign_in,
+                                        style: const TextStyle(
+                                          fontFamily: AppConstants.fontFamily,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            if (_biometricIcon != null) ...[
+                              const SizedBox(width: 10),
+                              OutlinedButton(
+                                onPressed: _loginWithBiometric,
+                                style: OutlinedButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(54, 54),
+                                  maximumSize: const Size(54, 54),
                                 ),
+                                child: Icon(_biometricIcon, size: 26),
+                              ),
+                            ],
+                          ],
                         );
                       },
                     ),
@@ -190,21 +343,21 @@ class _LoginViewState extends State<_LoginView> {
                   const SizedBox(height: 20),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 400),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Expanded(child: Divider(color: AppColors.strokeColor)),
+                        const Expanded(child: Divider(color: AppColors.strokeColor)),
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'أو',
-                            style: TextStyle(
+                            l.common_or,
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 14,
                               color: AppColors.descriptionColor,
                             ),
                           ),
                         ),
-                        Expanded(child: Divider(color: AppColors.strokeColor)),
+                        const Expanded(child: Divider(color: AppColors.strokeColor)),
                       ],
                     ),
                   ),
@@ -215,9 +368,9 @@ class _LoginViewState extends State<_LoginView> {
                       width: double.infinity,
                       child: OutlinedButton(
                         onPressed: () => context.push(AppRoutes.phoneLogin),
-                        child: const Text(
-                          'تسجيل الدخول برقم الهاتف',
-                          style: TextStyle(
+                        child: Text(
+                          l.login_with_phone,
+                          style: const TextStyle(
                             fontFamily: AppConstants.fontFamily,
                             fontSize: 15,
                             fontWeight: FontWeight.w500,

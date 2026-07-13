@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:app/core/routes/app_routes.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
@@ -11,6 +12,7 @@ class AuthEntryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = S.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -25,12 +27,12 @@ class AuthEntryScreen extends StatelessWidget {
               const SizedBox(height: 32),
               AnimatedEntrance(
                 delay: const Duration(milliseconds: 100),
-                child: const Column(
+                child: Column(
                   children: [
                     Center(
                       child: Text(
-                        'مرحباً بك',
-                        style: TextStyle(
+                        l.auth_entry_welcome,
+                        style: const TextStyle(
                           fontFamily: AppConstants.fontFamily,
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
@@ -38,11 +40,11 @@ class AuthEntryScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Center(
                       child: Text(
-                        'اختر طريقة للمتابعة',
-                        style: TextStyle(
+                        l.auth_entry_choose_method,
+                        style: const TextStyle(
                           fontFamily: AppConstants.fontFamily,
                           fontSize: 14,
                           color: AppColors.descriptionColor,
@@ -56,8 +58,8 @@ class AuthEntryScreen extends StatelessWidget {
               AnimatedEntrance(
                 delay: const Duration(milliseconds: 200),
                 child: _EntryCard(
-                  title: 'تسجيل الدخول برقم الهاتف',
-                  subtitle: 'تأكيد سريع عبر رسالة SMS',
+                  title: l.auth_entry_phone_title,
+                  subtitle: l.auth_entry_phone_subtitle,
                   icon: Icons.phone_outlined,
                   iconBgColor: AppColors.fillSecondary,
                   iconColor: AppColors.secondary,
@@ -68,8 +70,8 @@ class AuthEntryScreen extends StatelessWidget {
               AnimatedEntrance(
                 delay: const Duration(milliseconds: 280),
                 child: _EntryCard(
-                  title: 'تسجيل الدخول بالبريد الإلكتروني',
-                  subtitle: 'استخدام البريد وكلمة المرور',
+                  title: l.auth_entry_email_title,
+                  subtitle: l.auth_entry_email_subtitle,
                   icon: Icons.email_outlined,
                   iconBgColor: const Color(0xFFEEF0FF),
                   iconColor: AppColors.primary,
@@ -80,12 +82,12 @@ class AuthEntryScreen extends StatelessWidget {
               AnimatedEntrance(
                 delay: const Duration(milliseconds: 360),
                 child: _EntryCard(
-                  title: 'إنشاء حساب جديد',
-                  subtitle: 'انضم إلينا وابدأ رحلتك التعليمية',
+                  title: l.auth_entry_register_title,
+                  subtitle: l.auth_entry_register_subtitle,
                   icon: Icons.person_add_outlined,
                   iconBgColor: const Color(0xFFE8F5E9),
                   iconColor: const Color(0xFF43A047),
-                  onTap: () => context.push(AppRoutes.signup),
+                  onTap: () => context.push(AppRoutes.accountType),
                 ),
               ),
             ],
@@ -163,7 +165,7 @@ class _EntryCard extends StatelessWidget {
               ),
             ),
             const Icon(
-              Icons.arrow_back_ios_rounded,
+              Icons.arrow_forward_ios_rounded,
               color: AppColors.descriptionColor,
               size: 16,
             ),

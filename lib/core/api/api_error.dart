@@ -12,4 +12,10 @@ class ApiError {
 
   @override
   String toString() => message;
+
+  static String messageFrom(Object e) {
+    if (e is ApiError) return e.message;
+    final msg = e.toString();
+    return msg.startsWith('Exception: ') ? msg.substring(11) : msg;
+  }
 }

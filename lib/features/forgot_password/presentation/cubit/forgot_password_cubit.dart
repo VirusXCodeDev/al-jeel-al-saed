@@ -14,8 +14,8 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
       emit(ForgotPasswordSuccess());
     } on ApiError catch (e) {
       emit(ForgotPasswordFailure(e.message));
-    } catch (_) {
-      emit(ForgotPasswordFailure('حدث خطأ، حاول مجدداً'));
+    } catch (e) {
+      emit(ForgotPasswordFailure(ApiError.messageFrom(e)));
     }
   }
 
@@ -29,8 +29,8 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
       emit(ForgotPasswordSuccess());
     } on ApiError catch (e) {
       emit(ForgotPasswordFailure(e.message));
-    } catch (_) {
-      emit(ForgotPasswordFailure('حدث خطأ، حاول مجدداً'));
+    } catch (e) {
+      emit(ForgotPasswordFailure(ApiError.messageFrom(e)));
     }
   }
 }

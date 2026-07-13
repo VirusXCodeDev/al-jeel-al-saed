@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:app/core/api/api_service.dart';
+import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:app/core/routes/app_routes.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
@@ -14,7 +15,8 @@ import '../cubit/signup_cubit.dart';
 import '../cubit/signup_state.dart';
 
 class SignupScreen extends StatelessWidget {
-  const SignupScreen({super.key});
+  final String accountType;
+  const SignupScreen({super.key, required this.accountType});
 
   @override
   Widget build(BuildContext context) {
@@ -22,13 +24,14 @@ class SignupScreen extends StatelessWidget {
       create: (_) => SignupCubit(
         AuthRepositoryImpl(AuthRemoteDatasource(ApiService())),
       ),
-      child: const _SignupView(),
+      child: _SignupView(accountType: accountType),
     );
   }
 }
 
 class _SignupView extends StatefulWidget {
-  const _SignupView();
+  final String accountType;
+  const _SignupView({required this.accountType});
 
   @override
   State<_SignupView> createState() => _SignupViewState();
@@ -40,15 +43,8 @@ class _SignupViewState extends State<_SignupView> {
   final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _confirmPassCtrl = TextEditingController();
   bool _agreedToTerms = false;
-  String? _selectedAccountType;
-
-  static const _accountTypes = [
-    ('TEACHER', 'مدرس', Icons.school_outlined),
-    ('STUDENT', 'طالب', Icons.person_outlined),
-    ('DRIVER', 'سائق', Icons.directions_bus_outlined),
-    ('PARENT', 'ولي أمر', Icons.family_restroom_outlined),
-  ];
 
   @override
   void dispose() {
@@ -56,14 +52,55 @@ class _SignupViewState extends State<_SignupView> {
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _passCtrl.dispose();
+    _confirmPassCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = S.of(context);
     return BlocListener<SignupCubit, SignupState>(
       listener: (context, state) {
-        if (state is SignupSuccess) context.go(AppRoutes.home);
+        if (state is SignupSuccess) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: Text(
+                l.signup_success_title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppConstants.fontFamily,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textColor,
+                ),
+              ),
+              content: Text(
+                state.message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppConstants.fontFamily,
+                  fontSize: 14,
+                  color: AppColors.descriptionColor,
+                  height: 1.6,
+                ),
+              ),
+              actionsAlignment: MainAxisAlignment.center,
+              actions: [
+                ElevatedButton(
+                  onPressed: () => context.go(AppRoutes.login),
+                  child: Text(
+                    l.signup_login_link,
+                    style: const TextStyle(fontFamily: AppConstants.fontFamily),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         if (state is SignupFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -103,12 +140,12 @@ class _SignupViewState extends State<_SignupView> {
                   const SizedBox(height: 20),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 150),
-                    child: const Column(
+                    child: Column(
                       children: [
                         Center(
                           child: Text(
-                            'إنشاء حساب جديد',
-                            style: TextStyle(
+                            l.signup_title,
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
@@ -116,11 +153,11 @@ class _SignupViewState extends State<_SignupView> {
                             ),
                           ),
                         ),
-                        SizedBox(height: 6),
+                        const SizedBox(height: 6),
                         Center(
                           child: Text(
-                            'انضم إلينا وابدأ رحلتك التعليمية',
-                            style: TextStyle(
+                            l.signup_subtitle,
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 13,
                               color: AppColors.descriptionColor,
@@ -133,113 +170,33 @@ class _SignupViewState extends State<_SignupView> {
                   const SizedBox(height: 24),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 200),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'نوع الحساب',
-                          style: TextStyle(
-                            fontFamily: AppConstants.fontFamily,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textColor,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: _accountTypes.map((type) {
-                            final isSelected = _selectedAccountType == type.$1;
-                            return Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(
-                                    () => _selectedAccountType = type.$1),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  margin: EdgeInsets.only(
-                                    left: type.$1 == _accountTypes.first.$1
-                                        ? 0
-                                        : 6,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AppColors.primary.withOpacity(0.08)
-                                        : AppColors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? AppColors.primary
-                                          : AppColors.strokeColor,
-                                      width: isSelected ? 1.5 : 1,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        type.$3,
-                                        color: isSelected
-                                            ? AppColors.primary
-                                            : AppColors.descriptionColor,
-                                        size: 22,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        type.$2,
-                                        style: TextStyle(
-                                          fontFamily: AppConstants.fontFamily,
-                                          fontSize: 11,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w600
-                                              : FontWeight.w400,
-                                          color: isSelected
-                                              ? AppColors.primary
-                                              : AppColors.descriptionColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ],
+                    child: AuthTextField(
+                      label: l.signup_full_name_label,
+                      hint: l.signup_full_name_hint,
+                      controller: _nameCtrl,
+                      validator: (v) =>
+                          (v == null || v.length < 2) ? l.common_required : null,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 260),
                     child: AuthTextField(
-                      label: 'الاسم الكامل',
-                      hint: 'أسماء عبدالوكيل',
-                      controller: _nameCtrl,
-                      validator: (v) =>
-                          (v == null || v.length < 2) ? 'مطلوب' : null,
+                      label: l.email_hint,
+                      hint: l.login_email_hint,
+                      controller: _emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
                     ),
                   ),
                   const SizedBox(height: 16),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 310),
-                    child: AuthTextField(
-                      label: 'البريد الإلكتروني',
-                      hint: 'Examble@gmail.com',
-                      controller: _emailCtrl,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? 'مطلوب' : null,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  AnimatedEntrance(
-                    delay: const Duration(milliseconds: 356),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'رقم الهاتف',
-                          style: TextStyle(
+                        Text(
+                          l.phone_login_label,
+                          style: const TextStyle(
                             fontFamily: AppConstants.fontFamily,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -259,21 +216,19 @@ class _SignupViewState extends State<_SignupView> {
                                   fontSize: 14,
                                   color: AppColors.textColor,
                                 ),
-                                decoration: const InputDecoration(
-                                  hintText: '05*********',
+                                decoration: InputDecoration(
+                                  hintText: l.signup_phone_hint,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 8),
                             Container(
                               height: 56,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
                               decoration: BoxDecoration(
                                 color: AppColors.fillColor,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                    color: AppColors.strokeColor),
+                                border: Border.all(color: AppColors.strokeColor),
                               ),
                               child: const Row(
                                 children: [
@@ -301,14 +256,27 @@ class _SignupViewState extends State<_SignupView> {
                   ),
                   const SizedBox(height: 16),
                   AnimatedEntrance(
-                    delay: const Duration(milliseconds: 400),
+                    delay: const Duration(milliseconds: 356),
                     child: AuthTextField(
-                      label: 'كلمة المرور',
-                      hint: '••••••••',
+                      label: l.password_hint,
+                      hint: l.login_password_placeholder,
                       controller: _passCtrl,
                       isPassword: true,
                       validator: (v) => (v == null || v.length < 8)
-                          ? 'يجب أن تكون 8 أحرف على الأقل'
+                          ? l.signup_password_min_length
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  AnimatedEntrance(
+                    delay: const Duration(milliseconds: 400),
+                    child: AuthTextField(
+                      label: l.signup_confirm_password_label,
+                      hint: l.login_password_placeholder,
+                      controller: _confirmPassCtrl,
+                      isPassword: true,
+                      validator: (v) => v != _passCtrl.text
+                          ? l.signup_password_mismatch
                           : null,
                     ),
                   ),
@@ -328,25 +296,25 @@ class _SignupViewState extends State<_SignupView> {
                         ),
                         Flexible(
                           child: RichText(
-                            text: const TextSpan(
-                              text: 'أوافق على ',
-                              style: TextStyle(
+                            text: TextSpan(
+                              text: l.signup_terms_agree,
+                              style: const TextStyle(
                                 fontFamily: AppConstants.fontFamily,
                                 fontSize: 12,
                                 color: AppColors.descriptionColor,
                               ),
                               children: [
                                 TextSpan(
-                                  text: 'الشروط والأحكام',
-                                  style: TextStyle(
+                                  text: l.signup_terms,
+                                  style: const TextStyle(
                                     color: AppColors.primary,
                                     decoration: TextDecoration.underline,
                                   ),
                                 ),
-                                TextSpan(text: ' و '),
+                                TextSpan(text: l.signup_and),
                                 TextSpan(
-                                  text: 'سياسة الخصوصية',
-                                  style: TextStyle(
+                                  text: l.signup_privacy,
+                                  style: const TextStyle(
                                     color: AppColors.primary,
                                     decoration: TextDecoration.underline,
                                   ),
@@ -363,19 +331,25 @@ class _SignupViewState extends State<_SignupView> {
                     delay: const Duration(milliseconds: 480),
                     child: BlocBuilder<SignupCubit, SignupState>(
                       builder: (context, state) {
-                        final canSubmit = _agreedToTerms &&
-                            _selectedAccountType != null &&
-                            state is! SignupLoading;
+                        final canSubmit =
+                            _agreedToTerms && state is! SignupLoading;
                         return ElevatedButton(
                           onPressed: canSubmit
                               ? () {
                                   if (_formKey.currentState!.validate()) {
+                                    final email = _emailCtrl.text.trim();
+                                    final phone = _phoneCtrl.text.trim();
+                                    final method =
+                                        email.isNotEmpty ? 'EMAIL' : 'PHONE';
                                     context.read<SignupCubit>().signup(
-                                          email: _emailCtrl.text.trim(),
                                           name: _nameCtrl.text.trim(),
                                           password: _passCtrl.text,
-                                          accountType:
-                                              _selectedAccountType!,
+                                          confirmPassword: _confirmPassCtrl.text,
+                                          accountType: widget.accountType,
+                                          loginMethod: method,
+                                          email: email.isNotEmpty ? email : null,
+                                          phoneNumber:
+                                              phone.isNotEmpty ? phone : null,
                                         );
                                   }
                                 }
@@ -389,9 +363,9 @@ class _SignupViewState extends State<_SignupView> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text(
-                                  'التسجيل',
-                                  style: TextStyle(
+                              : Text(
+                                  l.signup_button,
+                                  style: const TextStyle(
                                     fontFamily: AppConstants.fontFamily,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -407,7 +381,7 @@ class _SignupViewState extends State<_SignupView> {
                     child: Center(
                       child: RichText(
                         text: TextSpan(
-                          text: 'لديك حساب بالفعل؟ ',
+                          text: l.signup_have_account,
                           style: const TextStyle(
                             fontFamily: AppConstants.fontFamily,
                             fontSize: 14,
@@ -417,9 +391,9 @@ class _SignupViewState extends State<_SignupView> {
                             WidgetSpan(
                               child: GestureDetector(
                                 onTap: () => context.push(AppRoutes.login),
-                                child: const Text(
-                                  'سجل الدخول',
-                                  style: TextStyle(
+                                child: Text(
+                                  l.signup_login_link,
+                                  style: const TextStyle(
                                     fontFamily: AppConstants.fontFamily,
                                     fontSize: 14,
                                     color: AppColors.primary,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:app/core/api/api_service.dart';
+import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
 import 'package:app/core/widgets/animated_entrance.dart';
@@ -45,12 +46,13 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = S.of(context);
     return BlocListener<ForgotPasswordCubit, ForgotPasswordState>(
       listener: (context, state) {
         if (state is ForgotPasswordSuccess) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('تم إرسال رابط إعادة التعيين'),
+            SnackBar(
+              content: Text(S.of(context).forgot_password_sent),
               backgroundColor: AppColors.success,
             ),
           );
@@ -96,12 +98,12 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                   const SizedBox(height: 32),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 160),
-                    child: const Column(
+                    child: Column(
                       children: [
                         Center(
                           child: Text(
-                            'نسيت كلمة المرور؟',
-                            style: TextStyle(
+                            l.forgot_password,
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 24,
                               fontWeight: FontWeight.w700,
@@ -109,12 +111,12 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                             ),
                           ),
                         ),
-                        SizedBox(height: 10),
+                        const SizedBox(height: 10),
                         Center(
                           child: Text(
-                            'أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة تعيين كلمة المرور',
+                            l.forgot_password_subtitle,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 13,
                               color: AppColors.descriptionColor,
@@ -129,12 +131,12 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 250),
                     child: AuthTextField(
-                      label: 'البريد الإلكتروني',
-                      hint: 'Examble@gmail.com',
+                      label: l.email_hint,
+                      hint: l.login_email_hint,
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
                       validator: (v) =>
-                          (v == null || v.isEmpty) ? 'مطلوب' : null,
+                          (v == null || v.isEmpty) ? l.common_required : null,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -163,9 +165,9 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text(
-                                  'إرسال الرابط',
-                                  style: TextStyle(
+                              : Text(
+                                  l.forgot_password_send,
+                                  style: const TextStyle(
                                     fontFamily: AppConstants.fontFamily,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,

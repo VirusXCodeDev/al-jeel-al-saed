@@ -12,41 +12,78 @@ class AuthRemoteDatasource {
   }) async {
     final response = await _apiService.post(
       AuthEndpoints.login,
-      {'email': email, 'password': password},
-    );
-    return response as Map<String, dynamic>;
-  }
-
-  Future<Map<String, dynamic>> signup({
-    required String email,
-    required String name,
-    required String password,
-    required String accountType,
-  }) async {
-    final response = await _apiService.post(
-      AuthEndpoints.signup,
       {
+        'loginMethod': 'EMAIL',
         'email': email,
-        'name': name,
         'password': password,
-        'accountType': accountType,
       },
     );
     return response as Map<String, dynamic>;
   }
 
-  Future<void> forgotPassword({required String email}) async {
-    await _apiService.post(AuthEndpoints.forgotPassword, {'email': email});
+  Future<Map<String, dynamic>> signup({
+    required String name,
+    required String password,
+    required String confirmPassword,
+    required String accountType,
+    required String loginMethod,
+    String? email,
+    String? phoneNumber,
+  }) async {
+    final body = <String, dynamic>{
+      'loginMethod': loginMethod,
+      'name': name,
+      'password': password,
+      'confirmPassword': confirmPassword,
+      'accountType': accountType,
+    };
+    if (email != null && email.isNotEmpty) body['email'] = email;
+    if (phoneNumber != null && phoneNumber.isNotEmpty) body['phoneNumber'] = phoneNumber;
+
+    final response = await _apiService.post(AuthEndpoints.signup, body);
+    return response as Map<String, dynamic>;
+  }
+
+  Future<void> sendPhoneOtp({required String phoneNumber}) async {
+    await _apiService.post(
+      AuthEndpoints.sendPhoneOtp,
+      {'phoneNumber': phoneNumber},
+    );
+  }
+
+  Future<Map<String, dynamic>> verifyPhoneOtp({
+    required String phoneNumber,
+    required String code,
+  }) async {
+    final response = await _apiService.post(
+      AuthEndpoints.verifyPhoneOtp,
+      {'phoneNumber': phoneNumber, 'code': code},
+    );
+    return response as Map<String, dynamic>;
+  }
+
+  Future<void> forgotPassword({
+    String? email,
+    String? phoneNumber,
+    String loginMethod = 'EMAIL',
+  }) async {
+    final body = <String, dynamic>{'loginMethod': loginMethod};
+    if (email != null && email.isNotEmpty) body['email'] = email;
+    if (phoneNumber != null && phoneNumber.isNotEmpty) body['phoneNumber'] = phoneNumber;
+    await _apiService.post(AuthEndpoints.forgotPassword, body);
   }
 
   Future<void> resetPassword({
-    required String token,
+    String? token,
+    String? code,
+    String? phoneNumber,
     required String newPassword,
   }) async {
-    await _apiService.post(
-      AuthEndpoints.resetPassword,
-      {'token': token, 'newPassword': newPassword},
-    );
+    final body = <String, dynamic>{'newPassword': newPassword};
+    if (token != null && token.isNotEmpty) body['token'] = token;
+    if (code != null && code.isNotEmpty) body['code'] = code;
+    if (phoneNumber != null && phoneNumber.isNotEmpty) body['phoneNumber'] = phoneNumber;
+    await _apiService.post(AuthEndpoints.resetPassword, body);
   }
 
   Future<UserModel> getMe() async {

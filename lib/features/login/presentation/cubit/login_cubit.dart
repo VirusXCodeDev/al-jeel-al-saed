@@ -14,8 +14,8 @@ class LoginCubit extends Cubit<LoginState> {
       emit(LoginSuccess());
     } on ApiError catch (e) {
       emit(LoginFailure(e.message));
-    } catch (_) {
-      emit(LoginFailure('حدث خطأ، حاول مجدداً'));
+    } catch (e) {
+      emit(LoginFailure(ApiError.messageFrom(e)));
     }
   }
 }

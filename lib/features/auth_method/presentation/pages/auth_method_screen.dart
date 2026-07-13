@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:app/core/routes/app_routes.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
@@ -12,6 +13,7 @@ class AuthMethodScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = S.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -40,12 +42,12 @@ class AuthMethodScreen extends StatelessWidget {
               const SizedBox(height: 32),
               AnimatedEntrance(
                 delay: const Duration(milliseconds: 160),
-                child: const Column(
+                child: Column(
                   children: [
                     Center(
                       child: Text(
-                        'إنشاء حساب',
-                        style: TextStyle(
+                        l.auth_method_title,
+                        style: const TextStyle(
                           fontFamily: AppConstants.fontFamily,
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
@@ -53,10 +55,10 @@ class AuthMethodScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
-                      'اختر وسيلة التسجيل المناسبة لك',
-                      style: TextStyle(
+                      l.auth_method_subtitle,
+                      style: const TextStyle(
                         fontFamily: AppConstants.fontFamily,
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
@@ -70,8 +72,8 @@ class AuthMethodScreen extends StatelessWidget {
               AnimatedEntrance(
                 delay: const Duration(milliseconds: 250),
                 child: _MethodCard(
-                  title: 'التسجيل برقم الهاتف',
-                  subtitle: 'تأكيد سريع عبر رسالة SMS',
+                  title: l.auth_method_phone_title,
+                  subtitle: l.auth_entry_phone_subtitle,
                   icon: Icons.phone_outlined,
                   iconBgColor: AppColors.fillSecondary,
                   iconColor: AppColors.secondary,
@@ -82,8 +84,8 @@ class AuthMethodScreen extends StatelessWidget {
               AnimatedEntrance(
                 delay: const Duration(milliseconds: 340),
                 child: _MethodCard(
-                  title: 'التسجيل بالبريد الإلكتروني',
-                  subtitle: 'استخدام البريد وكلمة المرور',
+                  title: l.auth_method_email_title,
+                  subtitle: l.auth_entry_email_subtitle,
                   icon: Icons.email_outlined,
                   iconBgColor: const Color(0xFFEEF0FF),
                   iconColor: AppColors.primary,

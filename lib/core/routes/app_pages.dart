@@ -6,6 +6,18 @@ import '../../features/auth_method/presentation/pages/auth_method_screen.dart';
 import '../../features/forgot_password/presentation/pages/forgot_password_screen.dart';
 import '../../features/forgot_password/presentation/pages/reset_password_screen.dart';
 import '../../features/home/presentation/pages/home_screen.dart';
+import '../../features/subjects/presentation/pages/subjects_screen.dart';
+import '../../features/account/presentation/pages/edit_profile_screen.dart';
+import '../../features/account/presentation/pages/account_settings_screen.dart';
+import '../../features/account/presentation/pages/change_password_screen.dart';
+import '../../features/account/presentation/pages/biometric_login_screen.dart';
+import '../../features/account/presentation/pages/delete_account_screen.dart';
+import '../../features/courses/presentation/pages/course_details_screen.dart';
+import '../../features/courses/presentation/pages/courses_screen.dart';
+import '../../features/notifications/presentation/pages/notifications_screen.dart';
+import '../../features/support/presentation/pages/support_screen.dart';
+import '../../features/support/presentation/pages/faq_screen.dart';
+import '../../features/support/presentation/pages/faq_answer_screen.dart';
 import '../../features/login/presentation/pages/login_screen.dart';
 import '../../features/onboarding/presentation/pages/onboarding_screen.dart';
 import '../../features/otp/presentation/pages/otp_screen.dart';
@@ -68,8 +80,10 @@ final router = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.signup,
-      pageBuilder: (context, state) =>
-          slideRightPage(state, const SignupScreen()),
+      pageBuilder: (context, state) {
+        final accountType = (state.extra as String?) ?? 'STUDENT';
+        return slideRightPage(state, SignupScreen(accountType: accountType));
+      },
     ),
     GoRoute(
       path: AppRoutes.forgotPassword,
@@ -81,6 +95,76 @@ final router = GoRouter(
       pageBuilder: (context, state) {
         final token = (state.extra as String?) ?? '';
         return slideRightPage(state, ResetPasswordScreen(token: token));
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.subjects,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const SubjectsScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.editProfile,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const EditProfileScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.accountSettings,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const AccountSettingsScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.changePassword,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const ChangePasswordScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.biometricLogin,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const BiometricLoginScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.deleteAccount,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const DeleteAccountScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.courses,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const CoursesScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.courseDetails,
+      pageBuilder: (context, state) => slideRightPage(
+        state,
+        CourseDetailsScreen(courseId: state.extra as String? ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.notifications,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const NotificationsScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.support,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const SupportScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.faqs,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const FaqScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.faqAnswer,
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, String>? ?? {};
+        return slideRightPage(
+          state,
+          FaqAnswerScreen(
+            question: extra['question'] ?? '',
+            answer: extra['answer'] ?? '',
+          ),
+        );
       },
     ),
   ],

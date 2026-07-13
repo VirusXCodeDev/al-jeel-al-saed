@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:app/core/api/api_service.dart';
+import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:app/core/routes/app_routes.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
@@ -50,6 +51,7 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = S.of(context);
     return BlocListener<ForgotPasswordCubit, ForgotPasswordState>(
       listener: (context, state) {
         if (state is ForgotPasswordSuccess) context.go(AppRoutes.login);
@@ -93,12 +95,12 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   const SizedBox(height: 32),
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 160),
-                    child: const Column(
+                    child: Column(
                       children: [
                         Center(
                           child: Text(
-                            'إعادة تعيين كلمة المرور',
-                            style: TextStyle(
+                            l.reset_password_title,
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
@@ -106,11 +108,11 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                             ),
                           ),
                         ),
-                        SizedBox(height: 8),
+                        const SizedBox(height: 8),
                         Center(
                           child: Text(
-                            'أدخل كلمة المرور الجديدة',
-                            style: TextStyle(
+                            l.reset_password_subtitle,
+                            style: const TextStyle(
                               fontFamily: AppConstants.fontFamily,
                               fontSize: 13,
                               color: AppColors.descriptionColor,
@@ -124,12 +126,12 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 250),
                     child: AuthTextField(
-                      label: 'كلمة المرور الجديدة',
-                      hint: '••••••••',
+                      label: l.reset_password_new_label,
+                      hint: l.login_password_placeholder,
                       controller: _newPassCtrl,
                       isPassword: true,
                       validator: (v) => (v == null || v.length < 8)
-                          ? 'يجب 8 أحرف على الأقل'
+                          ? l.reset_password_min_length
                           : null,
                     ),
                   ),
@@ -137,12 +139,12 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   AnimatedEntrance(
                     delay: const Duration(milliseconds: 310),
                     child: AuthTextField(
-                      label: 'تأكيد كلمة المرور',
-                      hint: '••••••••',
+                      label: l.signup_confirm_password_label,
+                      hint: l.login_password_placeholder,
                       controller: _confirmPassCtrl,
                       isPassword: true,
                       validator: (v) => v != _newPassCtrl.text
-                          ? 'كلمتا المرور غير متطابقتين'
+                          ? l.signup_password_mismatch
                           : null,
                     ),
                   ),
@@ -173,9 +175,9 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text(
-                                  'تأكيد',
-                                  style: TextStyle(
+                              : Text(
+                                  l.reset_password_confirm,
+                                  style: const TextStyle(
                                     fontFamily: AppConstants.fontFamily,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
