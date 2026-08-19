@@ -141,7 +141,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       l.delete_account_item_data,
     ];
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.fromLTRB(
+          24, 24, 24, 24 + MediaQuery.of(context).padding.bottom),
       child: Column(
         children: [
           const SizedBox(height: 16),
@@ -277,7 +278,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       l.delete_account_reason_3,
     ];
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.fromLTRB(
+          24, 24, 24, 24 + MediaQuery.of(context).padding.bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

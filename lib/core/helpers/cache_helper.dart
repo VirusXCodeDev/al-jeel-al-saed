@@ -17,6 +17,7 @@ class CacheHelper {
   static const String appThemeKey = 'app_theme';
   static const String notificationEnabledKey = 'notification_enabled';
   static const String hasSeenNotificationPermissionKey = 'has_seen_notification_permission';
+  static const String hasSeenPermissionsScreenKey = 'has_seen_permissions_screen';
   static const String biometricEnabledKey = 'biometric_enabled';
   static const String biometricAskedKey = 'biometric_asked';
 
@@ -108,6 +109,14 @@ class CacheHelper {
 
   static bool hasSeenNotificationPermission() {
     return _prefs.getBool(hasSeenNotificationPermissionKey) ?? false;
+  }
+
+  static Future<void> setHasSeenPermissionsScreen(bool value) async {
+    await _prefs.setBool(hasSeenPermissionsScreenKey, value);
+  }
+
+  static bool hasSeenPermissionsScreen() {
+    return _prefs.getBool(hasSeenPermissionsScreenKey) ?? false;
   }
 
   // Biometric

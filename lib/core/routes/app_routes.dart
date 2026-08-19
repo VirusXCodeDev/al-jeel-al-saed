@@ -1,6 +1,7 @@
 class AppRoutes {
   static const String splash = '/';
   static const String onboarding = '/onboarding';
+  static const String permissions = '/permissions';
   static const String home = '/home';
   static const String authEntry = '/auth-entry';
   static const String accountType = '/account-type';
@@ -23,4 +24,14 @@ class AppRoutes {
   static const String support = '/support';
   static const String faqs = '/faqs';
   static const String faqAnswer = '/faq-answer';
+  static const String chatRooms = '/chat-rooms';
+  static const String activeChat = '/active-chat';
+  static const String lessonPlayer = '/lesson-player';
+  static const String payment = '/payment';
+  static const String busTrip = '/bus-trip';
+  static const String categoryCourses = '/category-courses';
+  static const String roleLoader = '/role-loader';
+  static const String language = '/language';
+  static const String privacy = '/privacy';
+  static const String terms = '/terms';
 }

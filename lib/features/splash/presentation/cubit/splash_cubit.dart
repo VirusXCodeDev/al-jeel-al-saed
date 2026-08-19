@@ -14,6 +14,11 @@ class SplashCubit extends Cubit<SplashState> {
       return;
     }
 
+    if (!CacheHelper.hasSeenPermissionsScreen()) {
+      emit(SplashNavigateToPermissions());
+      return;
+    }
+
     final hasToken = await SecureStorageService.hasToken();
     if (hasToken) {
       emit(SplashNavigateToHome());

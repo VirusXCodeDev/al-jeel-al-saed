@@ -4,6 +4,7 @@ import 'package:app/core/helpers/cache_helper.dart';
 import 'package:app/core/services/secure_storage_service.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
+import 'package:app/core/utils/url_utils.dart';
 import 'package:app/core/widgets/custom_app_bar.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -69,7 +70,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.fromLTRB(
+              24, 24, 24, 24 + MediaQuery.of(context).padding.bottom),
           child: Column(
             children: [
               // Avatar
@@ -86,7 +88,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     child: ClipOval(
                       child: _imageUrl != null
-                          ? Image.network(_imageUrl!, fit: BoxFit.cover)
+                          ? Image.network(encodeUrl(_imageUrl!), fit: BoxFit.cover)
                           : Container(
                               color: AppColors.splashBg,
                               child: const Icon(Icons.person_rounded,

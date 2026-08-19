@@ -29,7 +29,8 @@ class _FaqAnswerScreenState extends State<FaqAnswerScreen> {
       backgroundColor: const Color(0xFFF5F5FA),
       appBar: CustomAppBar(title: l.faq_answer_title),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+        padding: EdgeInsets.fromLTRB(
+            20, 20, 20, 40 + MediaQuery.of(context).padding.bottom),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

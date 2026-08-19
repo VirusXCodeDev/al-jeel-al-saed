@@ -11,12 +11,14 @@ final class CoursesLoaded extends CoursesState {
   final int currentPage;
   final int totalPages;
   final bool isLoadingMore;
+  final String? selectedCategoryId;
 
   CoursesLoaded({
     required this.courses,
     required this.currentPage,
     required this.totalPages,
     this.isLoadingMore = false,
+    this.selectedCategoryId,
   });
 
   bool get hasMore => currentPage < totalPages;
@@ -26,14 +28,20 @@ final class CoursesLoaded extends CoursesState {
     int? currentPage,
     int? totalPages,
     bool? isLoadingMore,
+    Object? selectedCategoryId = _sentinel,
   }) =>
       CoursesLoaded(
         courses: courses ?? this.courses,
         currentPage: currentPage ?? this.currentPage,
         totalPages: totalPages ?? this.totalPages,
         isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+        selectedCategoryId: selectedCategoryId == _sentinel
+            ? this.selectedCategoryId
+            : selectedCategoryId as String?,
       );
 }
+
+const _sentinel = Object();
 
 final class CoursesError extends CoursesState {
   final String message;

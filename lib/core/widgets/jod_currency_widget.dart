@@ -44,30 +44,34 @@ class JodCurrencyWidget extends StatelessWidget {
         final fmt = NumberFormat.currency(
           locale: 'ar_JO',
           symbol: 'د.أ ',
-          decimalDigits: 3,
-        );
+        )
+          ..minimumFractionDigits = 0
+          ..maximumFractionDigits = 3;
         return fmt.format(amount);
       case 'de':
         final fmt = NumberFormat.currency(
           locale: 'de_DE',
           symbol: ' JOD',
-          decimalDigits: 3,
-        );
+        )
+          ..minimumFractionDigits = 0
+          ..maximumFractionDigits = 3;
         return fmt.format(amount);
       case 'fr':
         final fmt = NumberFormat.currency(
           locale: 'fr_FR',
           symbol: ' JOD',
-          decimalDigits: 3,
-        );
+        )
+          ..minimumFractionDigits = 0
+          ..maximumFractionDigits = 3;
         return fmt.format(amount);
       case 'en':
       default:
         final fmt = NumberFormat.currency(
           locale: 'en_US',
           symbol: 'JOD ',
-          decimalDigits: 3,
-        );
+        )
+          ..minimumFractionDigits = 0
+          ..maximumFractionDigits = 3;
         return fmt.format(amount);
     }
   }

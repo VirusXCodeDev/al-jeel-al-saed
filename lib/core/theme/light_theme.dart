@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../utils/app_constants.dart';
 import 'app_colors.dart';
 
@@ -59,6 +60,7 @@ class LightTheme {
         backgroundColor: AppColors.white,
         foregroundColor: AppColors.textColor,
         elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         titleTextStyle: TextStyle(
           color: AppColors.textColor,
           fontSize: 20,

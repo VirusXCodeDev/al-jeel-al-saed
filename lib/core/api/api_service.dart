@@ -156,7 +156,7 @@ class ApiService {
 
   String? _extractMessage(dynamic data) {
     if (data is! Map<String, dynamic>) return null;
-    return (data['message'] ?? data['error'] ?? data['msg'] ?? data['detail'])
+    return (data['message'] ?? data['msg'] ?? data['detail'] ?? data['error'])
         ?.toString();
   }
 

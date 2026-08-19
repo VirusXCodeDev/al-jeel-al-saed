@@ -135,6 +135,39 @@ class CourseDetailsModel {
     );
   }
 
+  CourseDetailsModel copyWith({
+    bool? hasAccess,
+    String? accessReason,
+  }) {
+    return CourseDetailsModel(
+      id: id,
+      slug: slug,
+      title: title,
+      image: image,
+      introVideo: introVideo,
+      pdf: pdf,
+      price: price,
+      isFree: isFree,
+      smallDescription: smallDescription,
+      description: description,
+      term: term,
+      type: type,
+      teacher: teacher,
+      level: level,
+      ratingAvg: ratingAvg,
+      ratingCount: ratingCount,
+      totalDuration: totalDuration,
+      studentCount: studentCount,
+      chapterCount: chapterCount,
+      whatYouWillLearn: whatYouWillLearn,
+      includes: includes,
+      hasAccess: hasAccess ?? this.hasAccess,
+      accessReason: accessReason ?? this.accessReason,
+      progressPercent: progressPercent,
+      quizId: quizId,
+    );
+  }
+
   String get formattedDuration {
     if (totalDuration <= 0) return '';
     final hours = totalDuration ~/ 3600;

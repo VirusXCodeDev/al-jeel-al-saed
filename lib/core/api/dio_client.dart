@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../helpers/cache_helper.dart';
+import '../routes/app_pages.dart';
+import '../routes/app_routes.dart';
 import '../services/secure_storage_service.dart';
 import '../utils/app_env.dart';
 
@@ -82,11 +85,22 @@ class DioClient {
           }
           return handler.next(response);
         },
-        onError: (DioException error, handler) {
+        onError: (DioException error, handler) async {
           // Print error details in debug mode ONLY
           if (kDebugMode) {
             _printErrorDetails(error);
           }
+
+          if (error.response?.statusCode == 401) {
+            final path = error.requestOptions.path;
+            final isAuthRoute = path.contains('/api/auth/');
+            if (!isAuthRoute) {
+              await SecureStorageService.clearSession();
+              await CacheHelper.clearUserData();
+              router.go(AppRoutes.authEntry);
+            }
+          }
+
           return handler.next(error);
         },
       ),

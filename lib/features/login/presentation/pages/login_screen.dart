@@ -117,7 +117,7 @@ class _LoginViewState extends State<_LoginView> {
       await AccountsDatabase.saveAccount(
         selected.copyWith(lastUsedAt: DateTime.now().millisecondsSinceEpoch),
       );
-      if (mounted) context.go(AppRoutes.home);
+      if (mounted) context.go(AppRoutes.roleLoader);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -128,6 +128,74 @@ class _LoginViewState extends State<_LoginView> {
         );
       }
     }
+  }
+
+  void _showEmailVerificationDialog(BuildContext context, String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: AppColors.white,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.10),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.mark_email_unread_rounded,
+                  color: AppColors.primary,
+                  size: 34,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'تأكيد البريد الإلكتروني',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppConstants.fontFamily,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textColor,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppConstants.fontFamily,
+                  fontSize: 14,
+                  color: AppColors.descriptionColor,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text(
+                    'حسناً',
+                    style: TextStyle(
+                      fontFamily: AppConstants.fontFamily,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -160,15 +228,15 @@ class _LoginViewState extends State<_LoginView> {
               lastUsedAt: DateTime.now().millisecondsSinceEpoch,
             ));
             if (!context.mounted) return;
-            context.go(AppRoutes.home);
+            context.go(AppRoutes.roleLoader);
           } else if (available && !BiometricService.isEnabled()) {
-            // Navigate to home first; home screen will show the setup dialog
+            // Navigate to role loader; home screen will show the setup dialog
             // after it finishes loading so the user sees the app before the prompt.
             await SecureStorageService.savePendingBiometricPassword(password);
             if (!context.mounted) return;
-            context.go(AppRoutes.home);
+            context.go(AppRoutes.roleLoader);
           } else {
-            context.go(AppRoutes.home);
+            context.go(AppRoutes.roleLoader);
           }
         }
         if (state is LoginFailure) {
@@ -178,6 +246,9 @@ class _LoginViewState extends State<_LoginView> {
               backgroundColor: AppColors.error,
             ),
           );
+        }
+        if (state is LoginEmailNotVerified) {
+          _showEmailVerificationDialog(context, state.message);
         }
       },
       child: Scaffold(

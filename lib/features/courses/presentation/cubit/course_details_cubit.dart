@@ -11,8 +11,19 @@ class CourseDetailsCubit extends Cubit<CourseDetailsState> {
   Future<void> fetchDetails(String id) async {
     emit(CourseDetailsLoading());
     try {
-      final course = await _datasource.getCourseDetails(id);
-      emit(CourseDetailsLoaded(course));
+      final detailsFuture = _datasource.getCourseDetails(id);
+      final accessFuture = _datasource.checkCourseAccess(id);
+      final course = await detailsFuture;
+      final access = await accessFuture;
+      final hasAccess = course.hasAccess || access.hasAccess;
+      emit(CourseDetailsLoaded(
+        hasAccess == course.hasAccess
+            ? course
+            : course.copyWith(
+                hasAccess: hasAccess,
+                accessReason: access.reason ?? course.accessReason,
+              ),
+      ));
     } catch (e) {
       emit(CourseDetailsError(ApiError.messageFrom(e)));
     }

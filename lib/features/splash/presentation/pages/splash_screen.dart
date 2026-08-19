@@ -18,6 +18,8 @@ class SplashScreen extends StatelessWidget {
         listener: (context, state) {
           if (state is SplashNavigateToOnboarding) {
             context.go(AppRoutes.onboarding);
+          } else if (state is SplashNavigateToPermissions) {
+            context.go(AppRoutes.permissions);
           } else if (state is SplashNavigateToAuth) {
             context.go(AppRoutes.authEntry);
           } else if (state is SplashNavigateToHome) {

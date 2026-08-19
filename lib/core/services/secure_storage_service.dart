@@ -12,6 +12,8 @@ class SecureStorageService {
   static const _roleKey         = 'user_role';
   static const _merchantTypeKey = 'merchant_type';
   static const _merchantIdKey   = 'merchant_id';
+  static const _webEmailKey     = 'web_email';
+  static const _webPasswordKey  = 'web_password';
 
   // ── Token ──────────────────────────────────────────────────────────────────
   static Future<void> saveToken(String token) =>
@@ -59,6 +61,19 @@ class SecureStorageService {
 
   static Future<String?> getMerchantId() =>
       _storage.read(key: _merchantIdKey);
+
+  // ── Web credentials (used for Mental Math WebView auto-login) ─────────────
+  static Future<void> saveWebCredentials(String email, String password) async {
+    await _storage.write(key: _webEmailKey, value: email);
+    await _storage.write(key: _webPasswordKey, value: password);
+  }
+
+  static Future<({String email, String password})?> getWebCredentials() async {
+    final email    = await _storage.read(key: _webEmailKey);
+    final password = await _storage.read(key: _webPasswordKey);
+    if (email == null || password == null) return null;
+    return (email: email, password: password);
+  }
 
   // ── Biometric credentials ──────────────────────────────────────────────────
   static Future<void> saveBiometricPassword(String email, String password) =>

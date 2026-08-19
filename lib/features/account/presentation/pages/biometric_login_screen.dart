@@ -3,6 +3,7 @@ import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:app/core/database/accounts_database.dart';
 import 'package:app/core/helpers/cache_helper.dart';
 import 'package:app/core/services/biometric_service.dart';
+import 'package:app/core/widgets/biometric_not_enrolled_dialog.dart';
 import 'package:app/core/services/secure_storage_service.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
@@ -38,6 +39,14 @@ class _BiometricLoginScreenState extends State<BiometricLoginScreen> {
 
   Future<void> _onToggle(bool value) async {
     if (value) {
+      // Guard: verify biometrics are enrolled on the device first.
+      final enrolled = await BiometricService.hasEnrolledBiometrics();
+      if (!mounted) return;
+      if (!enrolled) {
+        await showBiometricNotEnrolledDialog(context);
+        return;
+      }
+
       final userData = CacheHelper.getUserData();
       final email = userData?['email'] as String? ?? '';
       if (email.isEmpty) return;

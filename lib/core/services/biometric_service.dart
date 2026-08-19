@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth/error_codes.dart' as auth_error;
+import 'package:url_launcher/url_launcher.dart';
 import 'package:app/core/helpers/cache_helper.dart';
 
 class BiometricService {
@@ -15,6 +17,29 @@ class BiometricService {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Returns true only when at least one biometric type (fingerprint / face /
+  /// iris) is actually enrolled on the device — not just hardware-present.
+  static Future<bool> hasEnrolledBiometrics() async {
+    try {
+      final types = await _auth.getAvailableBiometrics();
+      return types.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens the device's security / biometric settings so the user can enrol.
+  static Future<void> openDeviceSettings() async {
+    try {
+      final uri = Platform.isIOS
+          ? Uri.parse('app-settings:')
+          : Uri.parse(
+              'intent:#Intent;action=android.settings.SECURITY_SETTINGS;end',
+            );
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
   }
 
   static bool isEnabled() => CacheHelper.isBiometricEnabled();

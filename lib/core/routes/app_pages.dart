@@ -18,8 +18,20 @@ import '../../features/notifications/presentation/pages/notifications_screen.dar
 import '../../features/support/presentation/pages/support_screen.dart';
 import '../../features/support/presentation/pages/faq_screen.dart';
 import '../../features/support/presentation/pages/faq_answer_screen.dart';
+import '../../features/chat/presentation/pages/chat_rooms_page.dart';
+import '../../features/chat/presentation/pages/active_chat_page.dart';
+import '../../features/chat/data/models/chat_room_model.dart';
+import '../../features/lessons/presentation/pages/lesson_player_screen.dart';
+import '../../features/payment/presentation/pages/payment_screen.dart';
+import '../../features/bus_tracking/presentation/pages/bus_trip_screen.dart';
+import '../../features/courses/presentation/pages/category_courses_screen.dart';
 import '../../features/login/presentation/pages/login_screen.dart';
+import '../../features/role_loader/presentation/pages/role_loader_screen.dart';
+import '../../features/account/presentation/pages/language_screen.dart';
+import '../../features/account/presentation/pages/privacy_screen.dart';
+import '../../features/account/presentation/pages/terms_screen.dart';
 import '../../features/onboarding/presentation/pages/onboarding_screen.dart';
+import '../../features/permissions/presentation/pages/permissions_screen.dart';
 import '../../features/otp/presentation/pages/otp_screen.dart';
 import '../../features/phone_login/presentation/pages/phone_login_screen.dart';
 import '../../features/signup/presentation/pages/signup_screen.dart';
@@ -36,6 +48,10 @@ final router = GoRouter(
     GoRoute(
       path: AppRoutes.onboarding,
       builder: (context, state) => const OnboardingScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.permissions,
+      builder: (context, state) => const PermissionsScreen(),
     ),
     GoRoute(
       path: AppRoutes.authEntry,
@@ -163,6 +179,99 @@ final router = GoRouter(
           FaqAnswerScreen(
             question: extra['question'] ?? '',
             answer: extra['answer'] ?? '',
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.chatRooms,
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return slideRightPage(
+          state,
+          ChatRoomsPage(
+            courseId: extra['courseId'] as String? ?? '',
+            courseTitle: extra['courseTitle'] as String? ?? '',
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.activeChat,
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return slideRightPage(
+          state,
+          ActiveChatPage(
+            roomId: extra['roomId'] as String? ?? '',
+            room: extra['room'] as ChatRoomModel,
+            courseTitle: extra['courseTitle'] as String? ?? '',
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.lessonPlayer,
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return slideRightPage(
+          state,
+          LessonPlayerScreen(
+            lessonIds: List<String>.from(extra['lessonIds'] as List? ?? []),
+            initialIndex: extra['lessonIndex'] as int? ?? 0,
+            chapterTitle: extra['chapterTitle'] as String? ?? '',
+            courseTitle: extra['courseTitle'] as String? ?? '',
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.payment,
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return slideRightPage(
+          state,
+          PaymentScreen(
+            courseId: extra['courseId'] as String? ?? '',
+            courseTitle: extra['courseTitle'] as String? ?? '',
+            amount: extra['amount'] as int? ?? 0,
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.busTrip,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const BusTripScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.roleLoader,
+      builder: (context, state) => const RoleLoaderScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.language,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const LanguageScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.privacy,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const PrivacyScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.terms,
+      pageBuilder: (context, state) =>
+          slideRightPage(state, const TermsScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.categoryCourses,
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>? ?? {};
+        return slideRightPage(
+          state,
+          CategoryCoursesScreen(
+            categoryId: extra['categoryId'] as String? ?? '',
+            categoryName: extra['categoryName'] as String? ?? '',
           ),
         );
       },

@@ -10,3 +10,8 @@ class LoginFailure extends LoginState {
   final String message;
   LoginFailure(this.message);
 }
+
+class LoginEmailNotVerified extends LoginState {
+  final String message;
+  LoginEmailNotVerified(this.message);
+}

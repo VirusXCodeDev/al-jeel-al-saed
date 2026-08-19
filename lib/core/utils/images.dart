@@ -10,8 +10,9 @@ class AppImages {
   static const String emptyCourse = 'assets/images/png/empty_course_page.png';
 
   // Bottom nav SVG icons
-  static const String navHome     = 'assets/images/svg/bottom_nav/HouseLine.svg';
-  static const String navCourses  = 'assets/images/svg/bottom_nav/BookBookmark.svg';
-  static const String navExplore  = 'assets/images/svg/bottom_nav/Compass.svg';
-  static const String navProfile  = 'assets/images/svg/bottom_nav/User.svg';
+  static const String navHome       = 'assets/images/svg/bottom_nav/HouseLine.svg';
+  static const String navCourses    = 'assets/images/svg/bottom_nav/BookBookmark.svg';
+  static const String navMentalMathOld = 'assets/images/svg/bottom_nav/Brain.svg';
+  static const String navMentalMath    = 'assets/images/svg/bottom_nav/brainstorming-svg.svg';
+  static const String navProfile    = 'assets/images/svg/bottom_nav/User.svg';
 }

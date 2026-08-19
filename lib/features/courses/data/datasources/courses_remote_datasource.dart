@@ -1,13 +1,27 @@
 import 'package:app/core/api/api_service.dart';
 import 'package:app/core/utils/endpoints.dart';
+import '../models/category_model.dart';
 import '../models/chapter_model.dart';
 import '../models/course_details_model.dart';
 import '../models/course_model.dart';
+import '../models/enrolled_course_model.dart';
 import '../models/lesson_detail_model.dart';
 
 class CoursesRemoteDatasource {
   final ApiService _api;
   CoursesRemoteDatasource(this._api);
+
+  Future<List<CategoryModel>> getCategories() async {
+    final response = await _api.get(
+      CategoriesEndpoints.list,
+      queryParameters: {'limit': 100},
+    ) as Map<String, dynamic>;
+    final data = response['data'] as Map<String, dynamic>;
+    final items = data['items'] as List<dynamic>;
+    return items
+        .map((e) => CategoryModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
 
   Future<CoursesPage> getCourses({
     int page = 1,
@@ -83,5 +97,34 @@ class CoursesRemoteDatasource {
 
     return CourseDetailsModel.fromJson(
         response['data'] as Map<String, dynamic>);
+  }
+
+  Future<List<EnrolledCourseModel>> getEnrolledCourses() async {
+    final response = await _api.get(
+      StudentsEndpoints.myCourses,
+    ) as Map<String, dynamic>;
+    final data = response['data'] as Map<String, dynamic>? ?? {};
+    final raw = (data['courses'] ?? data['items']) as List<dynamic>? ?? [];
+    return raw
+        .map((e) => EnrolledCourseModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Returns access status from the dedicated access endpoint.
+  /// Silently returns no-access on any error (unauthenticated, network, etc.)
+  Future<({bool hasAccess, String? reason})> checkCourseAccess(
+      String id) async {
+    try {
+      final response = await _api.get(
+        CoursesEndpoints.access(id),
+      ) as Map<String, dynamic>;
+      final data = response['data'] as Map<String, dynamic>? ?? {};
+      return (
+        hasAccess: data['hasAccess'] as bool? ?? false,
+        reason: data['reason'] as String?,
+      );
+    } catch (_) {
+      return (hasAccess: false, reason: null);
+    }
   }
 }

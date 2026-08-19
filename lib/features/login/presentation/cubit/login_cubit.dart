@@ -13,7 +13,11 @@ class LoginCubit extends Cubit<LoginState> {
       await _repository.login(email: email, password: password);
       emit(LoginSuccess());
     } on ApiError catch (e) {
-      emit(LoginFailure(e.message));
+      if (e.statusCode == 403) {
+        emit(LoginEmailNotVerified(e.message));
+      } else {
+        emit(LoginFailure(e.message));
+      }
     } catch (e) {
       emit(LoginFailure(ApiError.messageFrom(e)));
     }

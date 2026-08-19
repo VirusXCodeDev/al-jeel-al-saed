@@ -6,7 +6,9 @@ import 'package:app/core/api/api_service.dart';
 import 'package:app/core/routes/app_routes.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
+import 'package:app/core/utils/url_utils.dart';
 import 'package:app/core/widgets/custom_app_bar.dart';
+import 'package:app/core/widgets/jod_currency_widget.dart';
 import 'package:app/features/courses/data/datasources/courses_remote_datasource.dart';
 import 'package:app/features/courses/data/models/course_model.dart';
 import 'package:app/features/courses/presentation/cubit/courses_cubit.dart';
@@ -164,7 +166,9 @@ class _CoursesViewState extends State<_CoursesView> {
                 ),
               ),
             ),
-          const SliverPadding(padding: EdgeInsets.only(bottom: 20)),
+          SliverPadding(
+              padding: EdgeInsets.only(
+                  bottom: 20 + MediaQuery.of(context).padding.bottom)),
         ],
       ),
     );
@@ -183,123 +187,132 @@ class _CourseCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => context.push(AppRoutes.courseDetails, extra: course.id),
       child: Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.07),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            child: course.image != null
-                ? Image.network(
-                    course.image!,
-                    height: 110,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _placeholder(),
-                  )
-                : _placeholder(),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    course.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: AppConstants.fontFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textColor,
-                      height: 1.4,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.07),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(16)),
+              child: course.image != null
+                  ? Image.network(
+                      encodeUrl(course.image!),
+                      height: 110,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _placeholder(),
+                    )
+                  : _placeholder(),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      course.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: AppConstants.fontFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textColor,
+                        height: 1.4,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircleAvatar(
-                        radius: 11,
-                        backgroundColor: AppColors.splashBg,
-                        backgroundImage: course.teacher?.image != null
-                            ? NetworkImage(course.teacher!.image!)
-                            : null,
-                        child: course.teacher?.image == null
-                            ? const Icon(Icons.person_rounded,
-                                color: AppColors.primary, size: 13)
-                            : null,
-                      ),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(
-                          course.teacher?.name ?? '—',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: AppConstants.fontFamily,
-                            fontSize: 10,
-                            color: AppColors.descriptionColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  if (course.ratingAvg > 0)
+                    const SizedBox(height: 6),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star_rounded,
-                            color: AppColors.secondary, size: 14),
-                        const SizedBox(width: 3),
-                        Text(
-                          course.ratingAvg.toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontFamily: AppConstants.fontFamily,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textColor,
+                        CircleAvatar(
+                          radius: 11,
+                          backgroundColor: AppColors.splashBg,
+                          backgroundImage: course.teacher?.image != null
+                              ? NetworkImage(encodeUrl(course.teacher!.image!))
+                              : null,
+                          child: course.teacher?.image == null
+                              ? const Icon(Icons.person_rounded,
+                                  color: AppColors.primary, size: 13)
+                              : null,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            course.teacher?.name ?? '—',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: AppConstants.fontFamily,
+                              fontSize: 10,
+                              color: AppColors.descriptionColor,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        course.isFree ? l.common_free : '${course.price} ر.س',
-                        style: TextStyle(
-                          fontFamily: AppConstants.fontFamily,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: course.isFree
-                              ? Colors.green
-                              : AppColors.primary,
-                        ),
+                    const Spacer(),
+                    if (course.ratingAvg > 0)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.star_rounded,
+                              color: AppColors.secondary, size: 14),
+                          const SizedBox(width: 3),
+                          Text(
+                            course.ratingAvg.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontFamily: AppConstants.fontFamily,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textColor,
+                            ),
+                          ),
+                        ],
                       ),
-                      const Icon(Icons.bookmark_border_rounded,
-                          color: AppColors.descriptionColor, size: 18),
-                    ],
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        course.isFree
+                            ? Text(
+                                l.common_free,
+                                style: const TextStyle(
+                                  fontFamily: AppConstants.fontFamily,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.green,
+                                ),
+                              )
+                            : JodCurrencyWidget(
+                                amount: course.price.toDouble(),
+                                style: const TextStyle(
+                                  fontFamily: AppConstants.fontFamily,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                        const Icon(Icons.bookmark_border_rounded,
+                            color: AppColors.descriptionColor, size: 18),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -336,7 +349,8 @@ class _CourseCardSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(16)),
             child: Container(height: 110, color: AppColors.fillColor),
           ),
           Padding(
@@ -359,7 +373,8 @@ class _CourseCardSkeleton extends StatelessWidget {
     );
   }
 
-  Widget _shimmer({required double height, required double width}) => Container(
+  Widget _shimmer({required double height, required double width}) =>
+      Container(
         height: height,
         width: width,
         decoration: BoxDecoration(

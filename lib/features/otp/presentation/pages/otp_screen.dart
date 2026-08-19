@@ -60,7 +60,7 @@ class _OtpViewState extends State<_OtpView> {
     return BlocListener<OtpCubit, OtpState>(
       listener: (context, state) {
         if (state is OtpVerified) {
-          context.go(AppRoutes.home);
+          context.go(AppRoutes.roleLoader);
         }
         if (state is OtpResent) {
           ScaffoldMessenger.of(context).showSnackBar(

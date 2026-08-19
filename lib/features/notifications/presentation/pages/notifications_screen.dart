@@ -102,8 +102,8 @@ class _NotificationsViewState extends State<_NotificationsView> {
                   context.read<NotificationsCubit>().fetchNotifications(),
               child: ListView.builder(
                 controller: _scrollController,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: EdgeInsets.fromLTRB(
+                    16, 12, 16, 12 + MediaQuery.of(context).padding.bottom),
                 itemCount: state.notifications.length +
                     (state.isLoadingMore ? 1 : 0),
                 itemBuilder: (ctx, i) {
@@ -140,7 +140,8 @@ class _NotificationsViewState extends State<_NotificationsView> {
 
   Widget _buildSkeletons() {
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.fromLTRB(
+          16, 12, 16, 12 + MediaQuery.of(context).padding.bottom),
       itemCount: 7,
       itemBuilder: (_, i) => const _NotificationSkeleton(),
     );
@@ -273,7 +274,44 @@ class _NotificationCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Time + unread dot (LEFT in RTL = end)
+                // Type icon (start = RIGHT in RTL)
+                _TypeIcon(type: notification.type),
+                const SizedBox(width: 12),
+                // Title + body (CENTER)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        notification.title,
+                        style: TextStyle(
+                          fontFamily: AppConstants.fontFamily,
+                          fontSize: 14,
+                          fontWeight:
+                              unread ? FontWeight.w700 : FontWeight.w500,
+                          color: AppColors.textColor,
+                          height: 1.4,
+                        ),
+                      ),
+                      if (notification.body.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          notification.body,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppConstants.fontFamily,
+                            fontSize: 12,
+                            color: AppColors.descriptionColor,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                // Time + unread dot (end = LEFT in RTL)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -299,45 +337,6 @@ class _NotificationCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(width: 10),
-                // Title + body (CENTER)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        notification.title,
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          fontFamily: AppConstants.fontFamily,
-                          fontSize: 14,
-                          fontWeight:
-                              unread ? FontWeight.w700 : FontWeight.w500,
-                          color: AppColors.textColor,
-                          height: 1.4,
-                        ),
-                      ),
-                      if (notification.body.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          notification.body,
-                          textAlign: TextAlign.end,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: AppConstants.fontFamily,
-                            fontSize: 12,
-                            color: AppColors.descriptionColor,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // Type icon (RIGHT in RTL = start)
-                _TypeIcon(type: notification.type),
               ],
             ),
           ),
@@ -419,11 +418,11 @@ class _NotificationSkeleton extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const _SkeletonBox(width: 50, height: 10),
-            const SizedBox(width: 10),
+            const _SkeletonBox(width: 44, height: 44, radius: 22),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const _SkeletonBox(width: double.infinity, height: 13),
                   const SizedBox(height: 8),
@@ -433,8 +432,8 @@ class _NotificationSkeleton extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            const _SkeletonBox(width: 44, height: 44, radius: 22),
+            const SizedBox(width: 10),
+            const _SkeletonBox(width: 50, height: 10),
           ],
         ),
       ),

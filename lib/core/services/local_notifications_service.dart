@@ -259,4 +259,31 @@ class LocalNotificationService {
   static Future<void> showFirebaseNotification(RemoteMessage message) async {
     await showBasicNotification(message);
   }
+
+  static Future<void> showRadarAlert({
+    required String title,
+    required String body,
+  }) async {
+    try {
+      const androidDetails = AndroidNotificationDetails(
+        'high_importance_channel_v2',
+        'High Importance Notifications',
+        channelDescription: 'This channel is used for important notifications.',
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+      );
+      const iosDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+      );
+      await flutterLocalNotificationsPlugin.show(
+        9001,
+        title,
+        body,
+        const NotificationDetails(android: androidDetails, iOS: iosDetails),
+      );
+    } catch (_) {}
+  }
 }

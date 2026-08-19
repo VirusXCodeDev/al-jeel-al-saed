@@ -16,7 +16,8 @@ class SupportScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFF5F5FA),
       appBar: CustomAppBar(title: l.support_title),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+        padding: EdgeInsets.fromLTRB(
+            20, 16, 20, 40 + MediaQuery.of(context).padding.bottom),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -6,6 +6,7 @@ import 'courses_state.dart';
 
 class CoursesCubit extends Cubit<CoursesState> {
   final CoursesRemoteDatasource _datasource;
+  String? _selectedCategoryId;
 
   CoursesCubit(this._datasource) : super(CoursesInitial());
 
@@ -35,6 +36,7 @@ class CoursesCubit extends Cubit<CoursesState> {
         search: search,
         sort: sort,
         levelId: levelId,
+        categoryId: _selectedCategoryId,
         term: term,
         type: type,
         isFree: isFree,
@@ -48,10 +50,16 @@ class CoursesCubit extends Cubit<CoursesState> {
         courses: [...existing, ...result.items],
         currentPage: result.page,
         totalPages: result.totalPages,
+        selectedCategoryId: _selectedCategoryId,
       ));
     } catch (e) {
       emit(CoursesError(ApiError.messageFrom(e)));
     }
+  }
+
+  Future<void> selectCategory(String? categoryId) async {
+    _selectedCategoryId = categoryId;
+    await fetchCourses(page: 1);
   }
 
   Future<void> loadMore() async {

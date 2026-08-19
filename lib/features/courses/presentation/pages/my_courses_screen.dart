@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:go_router/go_router.dart';
 import 'package:app/core/routes/app_routes.dart';
@@ -6,34 +8,39 @@ import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
 import 'package:app/core/utils/images.dart';
 import 'package:app/core/widgets/custom_app_bar.dart';
+import 'package:app/features/courses/data/models/enrolled_course_model.dart';
+import 'package:app/features/courses/presentation/cubit/my_courses_cubit.dart';
+import 'package:app/features/courses/presentation/cubit/my_courses_state.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
-// ── Simple local model (replace with real API model later) ────────────────────
-
-class MyCourseItem {
-  final String id;
-  final String title;
-  final String? imageUrl;
-  final String teacherName;
-  final int hoursCount;
-  final int lessonsCount;
-  final double progress; // 0.0 – 1.0
-
-  const MyCourseItem({
-    required this.id,
-    required this.title,
-    this.imageUrl,
-    required this.teacherName,
-    required this.hoursCount,
-    required this.lessonsCount,
-    required this.progress,
-  });
-}
-
-// ── Tab enum ──────────────────────────────────────────────────────────────────
+const _kDummyCourses = [
+  EnrolledCourseModel(
+    accessId: '1', courseId: '', isActive: true,
+    courseTitle: 'عنوان الكورس الأول يظهر هنا',
+    teacherName: 'اسم المدرب يظهر هنا',
+    totalLessons: 24, completedLessons: 16, progressPercent: 65,
+  ),
+  EnrolledCourseModel(
+    accessId: '2', courseId: '', isActive: true,
+    courseTitle: 'عنوان الكورس الثاني ويمتد لسطرين',
+    teacherName: 'اسم المدرب الثاني',
+    totalLessons: 18, completedLessons: 5, progressPercent: 30,
+  ),
+  EnrolledCourseModel(
+    accessId: '3', courseId: '', isActive: true,
+    courseTitle: 'عنوان الكورس الثالث',
+    teacherName: 'اسم المدرب',
+    totalLessons: 30, completedLessons: 26, progressPercent: 85,
+  ),
+  EnrolledCourseModel(
+    accessId: '4', courseId: '', isActive: true,
+    courseTitle: 'عنوان الكورس الرابع',
+    teacherName: 'اسم المدرب الرابع',
+    totalLessons: 20, completedLessons: 9, progressPercent: 45,
+  ),
+];
 
 enum _MyCourseTab { inProgress, completed }
-
-// ── Screen ────────────────────────────────────────────────────────────────────
 
 class MyCoursesScreen extends StatefulWidget {
   const MyCoursesScreen({super.key});
@@ -45,30 +52,11 @@ class MyCoursesScreen extends StatefulWidget {
 class _MyCoursesScreenState extends State<MyCoursesScreen> {
   _MyCourseTab _activeTab = _MyCourseTab.inProgress;
 
-  // Placeholder data — wire to real API later
-  static const _inProgress = [
-    MyCourseItem(
-      id: '1',
-      title: 'مقدمة في الفيزياء الكمية وتطبيقاتها',
-      teacherName: 'د. محمود عبدالله',
-      hoursCount: 12,
-      lessonsCount: 23,
-      progress: 0.4,
-    ),
-    MyCourseItem(
-      id: '2',
-      title: 'مقدمة في الفيزياء الكمية وتطبيقاتها',
-      teacherName: 'د. محمود عبدالله',
-      hoursCount: 12,
-      lessonsCount: 23,
-      progress: 0.4,
-    ),
-  ];
-
-  static const _completed = <MyCourseItem>[];
-
-  List<MyCourseItem> get _activeCourses =>
-      _activeTab == _MyCourseTab.inProgress ? _inProgress : _completed;
+  @override
+  void initState() {
+    super.initState();
+    context.read<MyCoursesCubit>().fetchMyCourses();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +66,6 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
       appBar: CustomAppBar(title: l.my_courses_title, showBack: false),
       body: Column(
         children: [
-          // Subtitle
           Text(
             l.my_courses_subtitle,
             style: const TextStyle(
@@ -88,7 +75,6 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          // Tab selector
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: _TabSelector(
@@ -97,21 +83,74 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          // Content
           Expanded(
-            child: _activeCourses.isEmpty
-                ? _EmptyState(
+            child: BlocBuilder<MyCoursesCubit, MyCoursesState>(
+              builder: (context, state) {
+                if (state is MyCoursesError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          state.message,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: AppConstants.fontFamily,
+                            fontSize: 14,
+                            color: AppColors.descriptionColor,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton(
+                          onPressed: () =>
+                              context.read<MyCoursesCubit>().fetchMyCourses(),
+                          child: const Text(
+                            'إعادة المحاولة',
+                            style: TextStyle(
+                              fontFamily: AppConstants.fontFamily,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                final isLoading =
+                    state is MyCoursesInitial || state is MyCoursesLoading;
+
+                final courses = isLoading
+                    ? _kDummyCourses
+                    : (state as MyCoursesLoaded)
+                        .courses
+                        .where(
+                          _activeTab == _MyCourseTab.inProgress
+                              ? (c) => c.progressPercent < 100
+                              : (c) => c.progressPercent >= 100,
+                        )
+                        .toList();
+
+                if (!isLoading && courses.isEmpty) {
+                  return _EmptyState(
                     message: _activeTab == _MyCourseTab.inProgress
                         ? l.my_courses_empty_in_progress
                         : l.my_courses_empty_completed,
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    itemCount: _activeCourses.length,
+                  );
+                }
+
+                return Skeletonizer(
+                  enabled: isLoading,
+                  child: ListView.separated(
+                    padding: EdgeInsets.fromLTRB(
+                        20, 0, 20, 24 + MediaQuery.of(context).padding.bottom),
+                    itemCount: courses.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 14),
-                    itemBuilder: (_, i) =>
-                        _CourseCard(course: _activeCourses[i]),
+                    itemBuilder: (_, i) => _CourseCard(course: courses[i]),
                   ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -193,11 +232,9 @@ class _TabItem extends StatelessWidget {
             style: TextStyle(
               fontFamily: AppConstants.fontFamily,
               fontSize: 13,
-              fontWeight:
-                  isActive ? FontWeight.w700 : FontWeight.w500,
-              color: isActive
-                  ? AppColors.textColor
-                  : AppColors.descriptionColor,
+              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+              color:
+                  isActive ? AppColors.textColor : AppColors.descriptionColor,
             ),
           ),
         ),
@@ -209,124 +246,120 @@ class _TabItem extends StatelessWidget {
 // ── Course Card ───────────────────────────────────────────────────────────────
 
 class _CourseCard extends StatelessWidget {
-  final MyCourseItem course;
+  final EnrolledCourseModel course;
   const _CourseCard({required this.course});
 
   @override
   Widget build(BuildContext context) {
     final l = S.of(context);
-    final percent = (course.progress * 100).toInt();
+    final percent = course.progressPercent.toInt();
+    final progress = (course.progressPercent / 100).clamp(0.0, 1.0);
 
     return GestureDetector(
-      onTap: () => context.push(AppRoutes.courseDetails, extra: course.id),
+      onTap: () => context.push(AppRoutes.courseDetails, extra: course.courseId),
       child: Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Image — first child = RIGHT side in RTL
-            ClipRRect(
-              borderRadius: const BorderRadius.horizontal(
-                right: Radius.circular(16),
-              ),
-              child: SizedBox(
-                width: 120,
-                child: course.imageUrl != null
-                    ? Image.network(
-                        course.imageUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (ctx, err, st) => _placeholder(),
-                      )
-                    : _placeholder(),
-              ),
-            ),
-            // Text — second child = LEFT side in RTL
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Title
-                    Text(
-                      course.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: AppConstants.fontFamily,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textColor,
-                        height: 1.45,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // Teacher name
-                    Text(
-                      course.teacherName,
-                      style: const TextStyle(
-                        fontFamily: AppConstants.fontFamily,
-                        fontSize: 12,
-                        color: AppColors.descriptionColor,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    // Stats + percentage in one row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // RIGHT in RTL → lessons
-                        _StatChip(
-                          icon: Icons.play_circle_outline_rounded,
-                          label: '${course.lessonsCount}${l.my_courses_lessons_suffix}',
-                        ),
-                        // MIDDLE → hours
-                        _StatChip(
-                          icon: Icons.access_time_rounded,
-                          label: '${course.hoursCount}${l.my_courses_hours_suffix}',
-                        ),
-                        // LEFT in RTL → percentage
-                        Text(
-                          '$percent %',
-                          style: const TextStyle(
-                            fontFamily: AppConstants.fontFamily,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.secondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    // Full-width progress bar
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: course.progress,
-                        minHeight: 7,
-                        backgroundColor: AppColors.fillColor,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColors.secondary),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-      ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.horizontal(
+                  right: Radius.circular(16),
+                ),
+                child: SizedBox(
+                  width: 120,
+                  child: course.courseImage != null
+                      ? CachedNetworkImage(
+                          imageUrl: course.courseImage!,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) => _placeholder(),
+                          placeholder: (_, _) => _placeholder(),
+                        )
+                      : _placeholder(),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        course.courseTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: AppConstants.fontFamily,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textColor,
+                          height: 1.45,
+                        ),
+                      ),
+                      if (course.teacherName != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          course.teacherName!,
+                          style: const TextStyle(
+                            fontFamily: AppConstants.fontFamily,
+                            fontSize: 12,
+                            color: AppColors.descriptionColor,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _StatChip(
+                            icon: Icons.play_circle_outline_rounded,
+                            label:
+                                '${course.totalLessons}${l.my_courses_lessons_suffix}',
+                          ),
+                          _StatChip(
+                            icon: Icons.check_circle_outline_rounded,
+                            label: '${course.completedLessons} مكتمل',
+                          ),
+                          Text(
+                            '$percent %',
+                            style: const TextStyle(
+                              fontFamily: AppConstants.fontFamily,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 7,
+                          backgroundColor: AppColors.fillColor,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppColors.secondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

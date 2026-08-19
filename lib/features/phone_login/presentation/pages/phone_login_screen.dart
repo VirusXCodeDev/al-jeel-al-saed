@@ -113,7 +113,7 @@ class _PhoneLoginViewState extends State<_PhoneLoginView> {
       await AccountsDatabase.saveAccount(
         selected.copyWith(lastUsedAt: DateTime.now().millisecondsSinceEpoch),
       );
-      if (mounted) context.go(AppRoutes.home);
+      if (mounted) context.go(AppRoutes.roleLoader);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

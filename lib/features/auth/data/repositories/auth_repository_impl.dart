@@ -15,7 +15,7 @@ class AuthRepositoryImpl implements AuthRepository {
         name: model.name,
         image: model.image,
         phoneNumber: model.phoneNumber,
-        role: model.role,
+        role: model.effectiveRole,
       );
 
   Future<UserEntity> _processAuthResponse(Map<String, dynamic> response) async {
@@ -28,6 +28,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
     final userModel = UserModel.fromJson(userJson);
     await SecureStorageService.saveToken(token);
+    await SecureStorageService.saveRole(userModel.effectiveRole);
     await CacheHelper.saveUserData(userModel.toJson());
     return _toEntity(userModel);
   }
@@ -38,7 +39,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required String password,
   }) async {
     final response = await _datasource.login(email: email, password: password);
-    return _processAuthResponse(response);
+    final entity = await _processAuthResponse(response);
+    await SecureStorageService.saveWebCredentials(email, password);
+    return entity;
   }
 
   @override
@@ -109,6 +112,8 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<UserEntity> getMe() async {
     final model = await _datasource.getMe();
+    await SecureStorageService.saveRole(model.effectiveRole);
+    await CacheHelper.saveUserData(model.toJson());
     return _toEntity(model);
   }
 

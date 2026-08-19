@@ -26,7 +26,8 @@ class FaqScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFF5F5FA),
       appBar: CustomAppBar(title: l.faq_title),
       body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+        padding: EdgeInsets.fromLTRB(
+            20, 16, 20, 40 + MediaQuery.of(context).padding.bottom),
         itemCount: faqs.length,
         separatorBuilder: (context, index) => const SizedBox(height: 10),
         itemBuilder: (context, i) => _FaqTile(faq: faqs[i]),

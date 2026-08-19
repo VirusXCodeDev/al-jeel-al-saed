@@ -8,9 +8,11 @@ import 'package:app/core/database/accounts_database.dart';
 import 'package:app/core/helpers/cache_helper.dart';
 import 'package:app/core/routes/app_routes.dart';
 import 'package:app/core/services/biometric_service.dart';
+import 'package:app/core/widgets/biometric_not_enrolled_dialog.dart';
 import 'package:app/core/services/secure_storage_service.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
+import 'package:app/core/utils/url_utils.dart';
 import 'package:app/core/utils/images.dart';
 import 'package:app/features/account/presentation/pages/account_screen.dart';
 import 'package:app/features/courses/data/datasources/courses_remote_datasource.dart';
@@ -18,9 +20,21 @@ import 'package:app/features/courses/presentation/pages/my_courses_screen.dart';
 import 'package:app/features/courses/data/models/course_model.dart';
 import 'package:app/features/courses/presentation/cubit/courses_cubit.dart';
 import 'package:app/features/courses/presentation/cubit/courses_state.dart';
-import 'package:app/features/notifications/data/datasources/notifications_remote_datasource.dart';
-import 'package:app/features/notifications/presentation/cubit/notifications_cubit.dart';
-import 'package:app/features/notifications/presentation/cubit/notifications_state.dart';
+import 'package:app/features/courses/presentation/cubit/my_courses_cubit.dart';
+import 'package:app/core/widgets/jod_currency_widget.dart';
+import 'package:app/features/attention/data/datasources/attention_datasource.dart';
+import 'package:app/features/attention/presentation/cubit/attention_cubit.dart';
+import 'package:app/features/attention/presentation/cubit/attention_state.dart';
+import 'package:app/features/mental_math/presentation/pages/mental_math_page.dart';
+import 'package:app/features/bus_tracking/data/datasources/bus_tracking_datasource.dart';
+import 'package:app/features/bus_tracking/data/datasources/bus_driver_datasource.dart';
+import 'package:app/features/bus_tracking/presentation/cubit/bus_tracking_cubit.dart';
+import 'package:app/features/bus_tracking/presentation/cubit/bus_tracking_state.dart';
+import 'package:app/features/bus_tracking/presentation/cubit/bus_driver_cubit.dart';
+import 'package:app/features/bus_tracking/presentation/pages/bus_driver_screen.dart';
+import 'package:app/features/courses/data/models/category_model.dart';
+import 'package:app/features/courses/presentation/cubit/categories_cubit.dart';
+import 'package:app/features/courses/presentation/cubit/categories_state.dart';
 
 // ── Home Screen (Shell with bottom nav) ──────────────────────────────────────
 
@@ -36,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _userName;
   String? _userImage;
   bool _isDriver = false;
+  final ValueNotifier<bool> _navBarVisible = ValueNotifier(true);
 
   @override
   void initState() {
@@ -44,6 +59,12 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _checkPendingBiometricSetup(),
     );
+  }
+
+  @override
+  void dispose() {
+    _navBarVisible.dispose();
+    super.dispose();
   }
 
   Future<void> _checkPendingBiometricSetup() async {
@@ -58,6 +79,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _showBiometricSetupDialog(
       String email, String password) async {
+    // Guard: check device has enrolled biometrics before showing the dialog.
+    final enrolled = await BiometricService.hasEnrolledBiometrics();
+    if (!mounted) return;
+    if (!enrolled) {
+      await showBiometricNotEnrolledDialog(context);
+      return;
+    }
+
     final enable = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -89,6 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadUserData() async {
     final userData = CacheHelper.getUserData();
+    // SecureStorageService.getRole() holds the effectiveRole (DRIVER/TEACHER/etc.)
+    // written at login/getMe. Fall back to the cached user data 'role' field which
+    // also stores effectiveRole since UserModel.toJson() uses effectiveRole.
     final role =
         await SecureStorageService.getRole() ?? userData?['role'] as String?;
     if (mounted) {
@@ -100,35 +132,36 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  List<_NavItem> _buildNavItems(BuildContext context) {
-    final l = S.of(context);
-    return _isDriver
-        ? [
-            _NavItem(l.home_nav_home, svgPath: AppImages.navHome),
-            _NavItem(l.home_nav_trips, fallbackIcon: Icons.route_rounded),
-            _NavItem(l.home_nav_account, svgPath: AppImages.navProfile),
-          ]
-        : [
-            _NavItem(l.home_nav_home, svgPath: AppImages.navHome),
-            _NavItem(l.home_nav_my_courses, svgPath: AppImages.navCourses),
-            _NavItem(l.home_nav_explore, svgPath: AppImages.navExplore),
-            _NavItem(l.home_nav_account, svgPath: AppImages.navProfile),
-          ];
-  }
-
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) =>
-          NotificationsCubit(NotificationsRemoteDatasource(ApiService()))
-            ..fetchNotifications(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) =>
+              AttentionCubit(AttentionDatasource(ApiService()))..startPolling(),
+        ),
+        // BusTracking and Categories are student-only; skip them for drivers
+        if (!_isDriver) ...[
+          BlocProvider(
+            create: (_) =>
+                BusTrackingCubit(BusTrackingDatasource(ApiService()))..load(),
+          ),
+          BlocProvider(
+            create: (_) =>
+                CategoriesCubit(CoursesRemoteDatasource(ApiService()))..load(),
+          ),
+        ],
+      ],
       child: _HomeScaffold(
         currentIndex: _currentIndex,
-        userName: _userName ?? S.of(context).common_user_default,
+        userName: _userName ?? S.of(context).account_default_name,
         userImage: _userImage,
         isDriver: _isDriver,
-        navItems: _buildNavItems(context),
-        onNavTap: (i) => setState(() => _currentIndex = i),
+        navBarVisible: _navBarVisible,
+        onNavTap: (i) {
+          if (i != _currentIndex) _navBarVisible.value = true;
+          setState(() => _currentIndex = i);
+        },
       ),
     );
   }
@@ -139,53 +172,148 @@ class _HomeScaffold extends StatelessWidget {
   final String userName;
   final String? userImage;
   final bool isDriver;
-  final List<_NavItem> navItems;
   final ValueChanged<int> onNavTap;
+  final ValueNotifier<bool> navBarVisible;
 
   const _HomeScaffold({
     required this.currentIndex,
     required this.userName,
     this.userImage,
     required this.isDriver,
-    required this.navItems,
     required this.onNavTap,
+    required this.navBarVisible,
   });
+
+  List<_NavItem> _navItems(BuildContext context, AttentionState attn) {
+    final l = S.of(context);
+    final challenges =
+        attn is AttentionLoaded ? attn.summary.pendingChallenges : 0;
+    return isDriver
+        ? [
+            _NavItem(l.home_nav_home, svgPath: AppImages.navHome),
+            _NavItem(l.home_nav_account, svgPath: AppImages.navProfile),
+          ]
+        : [
+            _NavItem(l.home_nav_home, svgPath: AppImages.navHome),
+            _NavItem(l.home_nav_my_courses, svgPath: AppImages.navCourses),
+            _NavItem(l.home_nav_mental_math,
+                svgPath: AppImages.navMentalMath, badge: challenges),
+            _NavItem(l.home_nav_account, svgPath: AppImages.navProfile),
+          ];
+  }
 
   @override
   Widget build(BuildContext context) {
-    final l = S.of(context);
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: IndexedStack(
-        index: currentIndex,
-        children: isDriver
-            ? [
-                BlocProvider(
-                  create: (_) => CoursesCubit(
-                    CoursesRemoteDatasource(ApiService()),
-                  )..fetchCourses(),
-                  child: _HomeBody(userName: userName, userImage: userImage),
+    return BlocBuilder<AttentionCubit, AttentionState>(
+      builder: (ctx, attn) {
+        final items = _navItems(ctx, attn);
+        // mental_math is always index 2 in the student nav (non-driver)
+        const mentalMathIndex = 2;
+        final isMentalMath = !isDriver && currentIndex == mentalMathIndex;
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: Column(
+            children: [
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: ctx,
+                  removeBottom: true,
+                  child: IndexedStack(
+                  index: currentIndex,
+                  children: isDriver
+                      ? [
+                          BlocProvider(
+                            create: (_) =>
+                                BusDriverCubit(BusDriverDatasource(ApiService()))
+                                  ..load(),
+                            child: BusDriverScreen(
+                                userName: userName, userImage: userImage),
+                          ),
+                          AccountScreen(isDriver: true),
+                        ]
+                      : [
+                          BlocProvider(
+                            create: (_) => CoursesCubit(
+                              CoursesRemoteDatasource(ApiService()),
+                            )..fetchCourses(),
+                            child: _HomeBody(
+                                userName: userName, userImage: userImage),
+                          ),
+                          BlocProvider(
+                            create: (_) => MyCoursesCubit(
+                                CoursesRemoteDatasource(ApiService())),
+                            child: const MyCoursesScreen(),
+                          ),
+                          const MentalMathPage(),
+                          const AccountScreen(isDriver: false),
+                        ],
+                  ),
                 ),
-                _PlaceholderPage(title: l.home_nav_trips, icon: Icons.route_rounded),
-                AccountScreen(isDriver: true),
-              ]
-            : [
-                BlocProvider(
-                  create: (_) => CoursesCubit(
-                    CoursesRemoteDatasource(ApiService()),
-                  )..fetchCourses(),
-                  child: _HomeBody(userName: userName, userImage: userImage),
+              ),
+
+              // ── Nav-bar toggle handle (mental math only) ──────────────────
+              if (isMentalMath)
+                ValueListenableBuilder<bool>(
+                  valueListenable: navBarVisible,
+                  builder: (_, visible, _) {
+                    final bottomInset = MediaQuery.of(ctx).padding.bottom;
+                    return GestureDetector(
+                      onTap: () => navBarVisible.value = !navBarVisible.value,
+                      child: Container(
+                        color: Colors.transparent,
+                        padding: EdgeInsets.only(
+                          top: 4,
+                          bottom: visible ? 4 : bottomInset + 4,
+                        ),
+                        alignment: Alignment.center,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 22, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    AppColors.primary.withValues(alpha: 0.30),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            visible
+                                ? Icons.keyboard_arrow_down_rounded
+                                : Icons.keyboard_arrow_up_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                const MyCoursesScreen(),
-                _PlaceholderPage(title: l.home_nav_explore, icon: Icons.explore_rounded),
-                const AccountScreen(isDriver: false),
-              ],
-      ),
-      bottomNavigationBar: _BottomNavBar(
-        items: navItems,
-        currentIndex: currentIndex,
-        onTap: onNavTap,
-      ),
+
+              // ── Bottom navigation bar ─────────────────────────────────────
+              ValueListenableBuilder<bool>(
+                valueListenable: navBarVisible,
+                builder: (_, visible, child) => AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOut,
+                  child: visible ? child! : const SizedBox.shrink(),
+                ),
+                child: _BottomNavBar(
+                  items: items,
+                  currentIndex: currentIndex,
+                  onTap: onNavTap,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -195,9 +323,13 @@ class _HomeScaffold extends StatelessWidget {
 class _NavItem {
   final String label;
   final String? svgPath;
-  final IconData fallbackIcon;
+  final int badge;
 
-  const _NavItem(this.label, {this.svgPath, this.fallbackIcon = Icons.circle});
+  const _NavItem(
+    this.label, {
+    this.svgPath,
+    this.badge = 0,
+  });
 }
 
 class _BottomNavBar extends StatelessWidget {
@@ -226,11 +358,12 @@ class _BottomNavBar extends StatelessWidget {
           ),
         ],
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: 10,
+          bottom: 10 + MediaQuery.of(context).padding.bottom,
+        ),
+        child: Row(
             children: List.generate(items.length, (i) {
               final item = items[i];
               final isActive = i == currentIndex;
@@ -276,54 +409,49 @@ class _BottomNavBar extends StatelessWidget {
             }),
           ),
         ),
-      ),
     );
   }
 
   Widget _buildIcon(_NavItem item, bool isActive) {
-    final color =
-        isActive ? AppColors.primary : AppColors.descriptionColor;
-    if (item.svgPath != null) {
-      return SvgPicture.asset(
-        item.svgPath!,
-        width: 22,
-        height: 22,
-        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-      );
-    }
-    return Icon(item.fallbackIcon, size: 22, color: color);
-  }
-}
+    final color = isActive ? AppColors.primary : AppColors.descriptionColor;
+    final icon = item.svgPath != null
+        ? SvgPicture.asset(
+            item.svgPath!,
+            width: 22,
+            height: 22,
+            colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+          )
+        : Icon(Icons.circle, size: 22, color: color);
 
-// ── Placeholder for tabs not yet built ───────────────────────────────────────
+    if (item.badge <= 0) return icon;
 
-class _PlaceholderPage extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  const _PlaceholderPage({required this.title, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 64, color: AppColors.strokeColor),
-            const SizedBox(height: 16),
-            Text(
-              title,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        icon,
+        Positioned(
+          top: -3,
+          right: -4,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: const BoxDecoration(
+              color: AppColors.secondary,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              item.badge > 99 ? '99+' : '${item.badge}',
               style: const TextStyle(
                 fontFamily: AppConstants.fontFamily,
-                fontSize: 18,
+                fontSize: 8,
                 fontWeight: FontWeight.w700,
-                color: AppColors.descriptionColor,
+                color: AppColors.white,
               ),
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -339,7 +467,16 @@ class _HomeBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = S.of(context);
     return SafeArea(
-      child: SingleChildScrollView(
+      child: RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: () => Future.wait([
+          context.read<AttentionCubit>().refresh(),
+          context.read<BusTrackingCubit>().refresh(),
+          context.read<CategoriesCubit>().load(),
+          context.read<CoursesCubit>().fetchCourses(),
+        ]),
+        child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,6 +506,7 @@ class _HomeBody extends StatelessWidget {
             const _SuggestedCoursesGrid(),
           ],
         ),
+      ),
       ),
     );
   }
@@ -424,15 +562,21 @@ class _HeaderSection extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          BlocBuilder<NotificationsCubit, NotificationsState>(
+          BlocBuilder<AttentionCubit, AttentionState>(
             builder: (ctx, state) {
-              final count =
-                  state is NotificationsLoaded ? state.unreadCount : 0;
+              final badge = state is AttentionLoaded
+                  ? state.summary.bellBadge
+                  : 0;
               return GestureDetector(
-                onTap: () => ctx.push(AppRoutes.notifications),
+                onTap: () async {
+                  await ctx.push(AppRoutes.notifications);
+                  if (ctx.mounted) {
+                    ctx.read<AttentionCubit>().refresh();
+                  }
+                },
                 child: _IconBadge(
                   icon: Icons.notifications_outlined,
-                  badge: count,
+                  badge: badge,
                 ),
               );
             },
@@ -512,7 +656,7 @@ class _UserAvatar extends StatelessWidget {
       ),
       child: ClipOval(
         child: imageUrl != null
-            ? Image.network(imageUrl!, fit: BoxFit.cover)
+            ? Image.network(encodeUrl(imageUrl!), fit: BoxFit.cover)
             : Container(
                 color: AppColors.splashBg,
                 child: const Icon(
@@ -633,51 +777,98 @@ class _SectionHeader extends StatelessWidget {
 class _SubjectChips extends StatelessWidget {
   const _SubjectChips();
 
-  List<(IconData, String)> _buildSubjects(S l) => [
-    (Icons.calculate_outlined, l.subjects_math),
-    (Icons.science_outlined, l.subjects_science),
-    (Icons.translate_rounded, l.subjects_english),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final subjects = _buildSubjects(S.of(context));
-    return SizedBox(
-      height: 48,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: subjects.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) {
-          final s = subjects[i];
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.strokeColor),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(s.$1, color: AppColors.primary, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  s.$2,
-                  style: const TextStyle(
-                    fontFamily: AppConstants.fontFamily,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textColor,
-                  ),
+    return BlocBuilder<CategoriesCubit, CategoriesState>(
+      builder: (context, state) {
+        final categories = state is CategoriesLoaded ? state.categories : <CategoryModel>[];
+        final isLoading = state is CategoriesLoading || state is CategoriesInitial;
+
+        // Show 3 skeleton chips while loading
+        if (isLoading) {
+          return SizedBox(
+            height: 48,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: 3,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => Container(
+                width: 90 + (i * 16.0),
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.fillColor,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
+              ),
             ),
           );
-        },
-      ),
+        }
+
+        if (categories.isEmpty) return const SizedBox.shrink();
+
+        return SizedBox(
+          height: 48,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            itemCount: categories.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final cat = categories[i];
+              return GestureDetector(
+                onTap: () => context.push(
+                  AppRoutes.categoryCourses,
+                  extra: {'categoryId': cat.id, 'categoryName': cat.name},
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.strokeColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _iconForIndex(i),
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        cat.name,
+                        style: const TextStyle(
+                          fontFamily: AppConstants.fontFamily,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
+  }
+
+  IconData _iconForIndex(int i) {
+    const icons = [
+      Icons.calculate_outlined,
+      Icons.science_outlined,
+      Icons.translate_rounded,
+      Icons.menu_book_rounded,
+      Icons.track_changes_rounded,
+      Icons.biotech_outlined,
+      Icons.school_rounded,
+      Icons.psychology_outlined,
+    ];
+    return icons[i % icons.length];
   }
 }
 
@@ -688,7 +879,51 @@ class _BusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return BlocBuilder<BusTrackingCubit, BusTrackingState>(
+      builder: (context, state) {
+        return switch (state) {
+          BusTrackingLive s     => _BusCardContent(state: s),
+          BusTrackingNoActiveTrip s => _BusCardEmpty(
+              icon: Icons.directions_bus_outlined,
+              message: S.of(context).home_bus_no_trip,
+              sub: s.busNumber != null
+                  ? S.of(context).driver_bus_number(s.busNumber!)
+                  : null,
+            ),
+          BusTrackingNoBus()   => _BusCardEmpty(
+              icon: Icons.no_transfer_rounded,
+              message: S.of(context).home_bus_no_bus,
+            ),
+          BusTrackingLoading() || BusTrackingInitial() => const _BusCardSkeleton(),
+          BusTrackingError s   => _BusCardEmpty(
+              icon: Icons.error_outline_rounded,
+              message: s.message,
+            ),
+        };
+      },
+    );
+  }
+}
+
+class _BusCardContent extends StatelessWidget {
+  final BusTrackingLive state;
+  const _BusCardContent({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
     final l = S.of(context);
+
+    final (color, icon, title) = state.pickedUp
+        ? (AppColors.success,  Icons.check_circle_rounded, l.home_bus_picked_up)
+        : state.arriving
+            ? (AppColors.secondary, Icons.directions_bus_rounded, l.home_bus_arriving)
+            : (AppColors.primary,   Icons.directions_bus_rounded, l.home_bus_title);
+
+    final busNum = state.trip.busNumber;
+    final eta = (!state.pickedUp && !state.arriving && state.etaMinutes != null)
+        ? '${l.home_bus_eta_prefix}${l.home_bus_eta_minutes('${state.etaMinutes}')}'
+        : null;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
@@ -696,8 +931,8 @@ class _BusCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(16),
-          border: const BorderDirectional(
-            start: BorderSide(color: AppColors.primary, width: 4),
+          border: BorderDirectional(
+            start: BorderSide(color: color, width: 4),
           ),
           boxShadow: [
             BoxShadow(
@@ -713,11 +948,10 @@ class _BusCard extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.splashBg,
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.directions_bus_rounded,
-                  color: AppColors.secondary, size: 26),
+              child: Icon(icon, color: color, size: 26),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -725,7 +959,7 @@ class _BusCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l.home_bus_title,
+                    title,
                     style: const TextStyle(
                       fontFamily: AppConstants.fontFamily,
                       fontSize: 14,
@@ -733,50 +967,174 @@ class _BusCard extends StatelessWidget {
                       color: AppColors.textColor,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  RichText(
-                    text: TextSpan(
-                      text: l.home_bus_eta_prefix,
+                  if (busNum != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      l.driver_bus_number(busNum),
                       style: const TextStyle(
                         fontFamily: AppConstants.fontFamily,
                         fontSize: 12,
+                        fontWeight: FontWeight.w400,
                         color: AppColors.descriptionColor,
                       ),
-                      children: const [
-                        TextSpan(
-                          text: '15 دقيقة',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.secondary,
-                          ),
-                        ),
-                      ],
                     ),
-                  ),
+                  ],
+                  if (eta != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      eta,
+                      style: TextStyle(
+                        fontFamily: AppConstants.fontFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(width: 12),
             OutlinedButton(
-              onPressed: () {},
+              onPressed: () => context.push(AppRoutes.busTrip),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.strokeColor),
+                side: BorderSide(color: color),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
                 l.home_track_trip,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppConstants.fontFamily,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textColor,
+                  color: color,
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BusCardEmpty extends StatelessWidget {
+  final IconData icon;
+  final String message;
+  final String? sub;
+  const _BusCardEmpty({required this.icon, required this.message, this.sub});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: const BorderDirectional(
+            start: BorderSide(color: AppColors.strokeColor, width: 4),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: AppColors.strokeColor, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    message,
+                    style: const TextStyle(
+                      fontFamily: AppConstants.fontFamily,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.descriptionColor,
+                    ),
+                  ),
+                  if (sub != null)
+                    Text(
+                      sub!,
+                      style: const TextStyle(
+                        fontFamily: AppConstants.fontFamily,
+                        fontSize: 12,
+                        color: AppColors.descriptionColor,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BusCardSkeleton extends StatelessWidget {
+  const _BusCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: const BorderDirectional(
+            start: BorderSide(color: AppColors.fillColor, width: 4),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.fillColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 140,
+                    height: 13,
+                    decoration: BoxDecoration(
+                      color: AppColors.fillColor,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: 90,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: AppColors.fillColor,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 72,
+              height: 32,
+              decoration: BoxDecoration(
+                color: AppColors.fillColor,
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
           ],
@@ -883,7 +1241,7 @@ class _CourseCard extends StatelessWidget {
                 const BorderRadius.vertical(top: Radius.circular(16)),
             child: course.image != null
                 ? Image.network(
-                    course.image!,
+                    encodeUrl(course.image!),
                     height: 110,
                     width: double.infinity,
                     fit: BoxFit.cover,
@@ -918,7 +1276,7 @@ class _CourseCard extends StatelessWidget {
                         radius: 11,
                         backgroundColor: AppColors.splashBg,
                         backgroundImage: course.teacher?.image != null
-                            ? NetworkImage(course.teacher!.image!)
+                            ? NetworkImage(encodeUrl(course.teacher!.image!))
                             : null,
                         child: course.teacher?.image == null
                             ? const Icon(Icons.person_rounded,
@@ -962,17 +1320,25 @@ class _CourseCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        course.isFree ? S.of(context).common_free : '${course.price} ر.س',
-                        style: TextStyle(
-                          fontFamily: AppConstants.fontFamily,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: course.isFree
-                              ? Colors.green
-                              : AppColors.primary,
-                        ),
-                      ),
+                      course.isFree
+                          ? Text(
+                              S.of(context).common_free,
+                              style: const TextStyle(
+                                fontFamily: AppConstants.fontFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.green,
+                              ),
+                            )
+                          : JodCurrencyWidget(
+                              amount: course.price.toDouble(),
+                              style: const TextStyle(
+                                fontFamily: AppConstants.fontFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
                       const Icon(Icons.bookmark_border_rounded,
                           color: AppColors.descriptionColor, size: 18),
                     ],

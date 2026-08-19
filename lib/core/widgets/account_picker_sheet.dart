@@ -3,6 +3,7 @@ import 'package:app/core/database/accounts_database.dart';
 import 'package:app/core/localizations/generated/l10n.dart';
 import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/utils/app_constants.dart';
+import 'package:app/core/utils/url_utils.dart';
 
 class AccountPickerSheet extends StatelessWidget {
   final List<SavedAccount> accounts;
@@ -126,7 +127,7 @@ class _AccountTile extends StatelessWidget {
               ),
               child: account.avatarUrl != null
                   ? ClipOval(
-                      child: Image.network(account.avatarUrl!, fit: BoxFit.cover),
+                      child: Image.network(encodeUrl(account.avatarUrl!), fit: BoxFit.cover),
                     )
                   : const Icon(Icons.person_rounded,
                       color: AppColors.primary, size: 22),
